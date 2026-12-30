@@ -758,6 +758,67 @@ fn ac162_columns_and_rows_give_the_same_pages() {
 }
 
 #[test]
+fn 조건의_연산자는_문자열로만_읽는다() {
+    let text = r#"{"key":"a","op":{"empty":null}}"#;
+    assert!(serde_json::from_str::<Condition>(text).is_err());
+    for name in [
+        "contains",
+        "equals",
+        "startsWith",
+        "endsWith",
+        "notContains",
+        "gte",
+        "lte",
+        "gt",
+        "lt",
+        "between",
+        "onOrBefore",
+        "onOrAfter",
+        "in",
+        "empty",
+        "notEmpty",
+    ] {
+        let text = format!(r#"{{"key":"a","op":"{name}"}}"#);
+        let condition = serde_json::from_str::<Condition>(&text).unwrap();
+        assert_eq!(serde_json::to_string(&condition).unwrap(), text);
+    }
+}
+
+#[test]
+fn 조건_원문의_소수를_가장_가까운_배정밀도_값으로_읽는다() {
+    let text = r#"{"key":"n","op":"equals","value":907.3038322028689}"#;
+    let Condition::Rule(rule) = serde_json::from_str(text).unwrap() else {
+        panic!("낱조건이 필요하다.");
+    };
+    assert_eq!(rule.value, Some(Value::Number(907.3038322028689_f64)));
+}
+
+#[test]
+fn 마지막_날을_넘긴_일시는_마지막_날로_조회한다() {
+    let rows = table(json!([["9999-12-31T20:00Z"]]));
+    let fields = [field("at", FieldType::Date)];
+    let calendar = Calendar {
+        offsets: vec![(0, 540)],
+        ..Calendar::default()
+    };
+    for (op, date, matches) in [
+        ("onOrBefore", "2026-12-20", false),
+        ("onOrAfter", "2026-12-20", true),
+        ("equals", "9999-12-31", true),
+    ] {
+        let rule = condition(json!({"key":"at", "op":op, "value":date}));
+        let query = Query {
+            search: "",
+            filters: &BTreeMap::new(),
+            condition: Some(&rule),
+            sort: &[],
+            calendar: Some(&calendar),
+        };
+        assert_eq!(run(&rows, &fields, &query).unwrap() == [0], matches, "{op}");
+    }
+}
+
+#[test]
 fn dates_with_an_offset_follow_the_calendar() {
     let fields = [field("at", FieldType::Date)];
     let rows = table(json!([

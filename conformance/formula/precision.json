@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "description": "셀의 JSON 수와 식 원문의 수를 견준다.",
+  "data": {
+    "columns": [{"key":"n","title":"수"},{"key":"answer","title":"차이"}],
+    "rows": [
+      {"id":"r1","n":907.3038322028689,"answer":{"empty":true}},
+      {"id":"r2","n":0.10000000000000005,"answer":{"empty":true}},
+      {"id":"r3","n":123456789.12345679,"answer":{"empty":true}}
+    ]
+  },
+  "cases": [
+    {
+      "name": "셀 값에서 식에 적은 907.3038322028689를 빼면 영이다.",
+      "input": {
+        "formulas": [{"row":"r1","column":"answer","formula":"=A1-907.3038322028689"}],
+        "cells": [{"row":"r1","column":"answer"}]
+      },
+      "action": "calculate",
+      "expect": {"result":[{"row":"r1","column":"answer","value":0}]}
+    },
+    {
+      "name": "셀 값에서 식에 적은 0.10000000000000005를 빼면 영이다.",
+      "input": {
+        "formulas": [{"row":"r2","column":"answer","formula":"=A2-0.10000000000000005"}],
+        "cells": [{"row":"r2","column":"answer"}]
+      },
+      "action": "calculate",
+      "expect": {"result":[{"row":"r2","column":"answer","value":0}]}
+    },
+    {
+      "name": "셀 값에서 식에 적은 123456789.12345679를 빼면 영이다.",
+      "input": {
+        "formulas": [{"row":"r3","column":"answer","formula":"=A3-123456789.12345679"}],
+        "cells": [{"row":"r3","column":"answer"}]
+      },
+      "action": "calculate",
+      "expect": {"result":[{"row":"r3","column":"answer","value":0}]}
+    }
+  ]
+}

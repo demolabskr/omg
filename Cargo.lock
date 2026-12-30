@@ -554,14 +554,14 @@ dependencies = [
 
 [[package]]
 name = "omg-example-filter"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "wasm-bindgen",
 ]
 
 [[package]]
 name = "omg-example-orders"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "axum",
  "calamine",
@@ -579,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-core"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "omgr-query",
  "serde",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-file"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "base64",
  "calamine",
@@ -602,7 +602,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-file-web"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "omgr-file",
  "serde",
@@ -612,7 +612,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-formula"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -620,7 +620,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-formula-web"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "omgr-formula",
  "serde",
@@ -630,7 +630,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-query"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -638,7 +638,7 @@ dependencies = [
 
 [[package]]
 name = "omgr-web"
-version = "0.22.1"
+version = "0.22.2"
 dependencies = [
  "omgr-core",
  "omgr-query",

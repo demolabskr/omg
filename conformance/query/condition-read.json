@@ -4,6 +4,60 @@
   "data": {},
   "cases": [
     {
+      "name": "연산자를 객체로 적으면 거절한다.",
+      "input": {"text":"{\"key\":\"a\",\"op\":{\"empty\":null}}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
+      "name": "연산자를 문자열로 적으면 읽는다.",
+      "input": {"text":"{\"key\":\"a\",\"op\":\"empty\"}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"a","op":"empty"}}
+    },
+    {
+      "name": "짝이 없는 대리 문자 이스케이프는 거절한다.",
+      "input": {"text":"{\"key\":\"\\ud800\",\"op\":\"empty\"}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
+      "name": "짝을 이룬 대리 문자 이스케이프는 한 글자로 읽는다.",
+      "input": {"text":"{\"key\":\"\\ud83d\\ude00\",\"op\":\"empty\"}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"😀","op":"empty"}}
+    },
+    {
+      "name": "원문 맨 앞에 바이트 순서 표지가 있으면 거절한다.",
+      "input": {"text":"\ufeff{\"key\":\"a\",\"op\":\"empty\"}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
+      "name": "열 키 안의 바이트 순서 표지는 그대로 읽는다.",
+      "input": {"text":"{\"key\":\"\ufeffa\",\"op\":\"empty\"}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"\ufeffa","op":"empty"}}
+    },
+    {
+      "name": "조건 원문의 907.3038322028689를 가장 가까운 배정밀도 값으로 읽는다.",
+      "input": {"text":"{\"key\":\"a\",\"op\":\"equals\",\"value\":907.3038322028689}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"a","op":"equals","value":907.3038322028689}}
+    },
+    {
+      "name": "조건 원문의 0.10000000000000005를 가장 가까운 배정밀도 값으로 읽는다.",
+      "input": {"text":"{\"key\":\"a\",\"op\":\"equals\",\"value\":0.10000000000000005}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"a","op":"equals","value":0.10000000000000005}}
+    },
+    {
+      "name": "조건 원문의 123456789.12345679를 가장 가까운 배정밀도 값으로 읽는다.",
+      "input": {"text":"{\"key\":\"a\",\"op\":\"equals\",\"value\":123456789.12345679}"},
+      "action": "readCondition",
+      "expect": {"result":{"key":"a","op":"equals","value":123456789.12345679}}
+    },
+    {
       "name": "낱조건을 32겹으로 감싸면 묶음까지 원래대로 읽는다.",
       "input": {"text":"{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"all\":[{\"key\":\"a\",\"op\":\"empty\"}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}"},
       "action": "readCondition",

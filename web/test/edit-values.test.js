@@ -63,6 +63,39 @@ test("일시는 원래 표기와 시간대를 지킨다", () => {
   assert.deepEqual(readInput(editor, "2027-07-01T12:00", "2027-01-01T00:00Z", { timeZone: "America/New_York" }), { value: "2027-07-01T16:00Z" });
 });
 
+test("일시를 고칠 때 범위를 벗어난 시차는 다시 붙이지 않는다", () => {
+  const editor = { kind: "datetime" };
+  for (const offset of ["-99:99", "-24:00", "+24:00", "+00:60", "+2460"]) {
+    const before = `2027-01-01T09:30${offset}`;
+    assert.equal(inputText(editor, before), "");
+    assert.deepEqual(readInput(editor, "2027-01-01T10:00", before), { value: "2027-01-01T10:00" });
+  }
+});
+
+test("일시의 시각이 잘못되면 빈칸으로 보이고 고칠 때 초와 시차를 다시 붙이지 않는다", () => {
+  const editor = { kind: "datetime" };
+  for (const time of ["15:00:99", "15:00:60", "99:99", "24:00", "15:00:5", "15:60"]) {
+    const before = `2026-08-07T${time}Z`;
+    assert.equal(inputText(editor, before), "");
+    assert.deepEqual(readInput(editor, "2026-08-07T16:00", before), { value: "2026-08-07T16:00" });
+    assert.deepEqual(readInput(editor, before.slice(0, -1), null), { error: "date" });
+  }
+});
+
+test("일시는 초와 소수 초가 있어도 분까지 보이고 고칠 때 원래 표기를 지킨다", () => {
+  const editor = { kind: "datetime" };
+  const seoul = { timeZone: "Asia/Seoul" };
+  for (const [before, shown, value] of [
+    ["2027-01-01T00:00Z", "2027-01-01T09:00", "2027-01-01T01:00Z"],
+    ["2027-01-01 09:30:00+09:00", "2027-01-01T09:30", "2027-01-01 10:00:00+09:00"],
+    ["2027-01-01T09:30:15.250-0330", "2027-01-01T22:00", "2026-12-31T21:30:00-0330"],
+    ["2027-01-01T23:59:59.9", "2027-01-01T23:59", "2027-01-01T10:00:00"],
+  ]) {
+    assert.equal(inputText(editor, before, seoul), shown);
+    assert.deepEqual(readInput(editor, "2027-01-01T10:00", before, seoul), { value });
+  }
+});
+
 test("날짜, 시각과 색은 정해진 모양만 받고 빈칸은 값을 지운다", () => {
   assert.deepEqual(readInput({ kind: "date" }, "2027-02-28", null), { value: "2027-02-28" });
   assert.deepEqual(readInput({ kind: "date" }, "2027-02-30", null), { error: "date" });

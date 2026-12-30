@@ -3,7 +3,9 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use serde::de::{DeserializeSeed, Deserializer, Error, MapAccess, SeqAccess, Visitor};
+use serde::de::{
+    DeserializeSeed, Deserializer, Error, IntoDeserializer, MapAccess, SeqAccess, Visitor,
+};
 use serde::{Deserialize, Serialize};
 
 use crate::matcher::Matcher;
@@ -186,7 +188,10 @@ impl<'de> Visitor<'de> for Node {
                 Name::All => put(&mut all, "all", map.next_value_seed(Items(self.0 + 1))?)?,
                 Name::Any => put(&mut any, "any", map.next_value_seed(Items(self.0 + 1))?)?,
                 Name::Key => put(&mut key, "key", map.next_value::<String>()?)?,
-                Name::Op => put(&mut op, "op", map.next_value::<Op>()?)?,
+                Name::Op => {
+                    let name = map.next_value::<String>()?;
+                    put(&mut op, "op", Op::deserialize(name.into_deserializer())?)?;
+                }
                 // null과 undefined는 없는 값과 같다.
                 Name::Value => put(&mut value, "value", map.next_value::<Option<Value>>()?)?,
                 Name::To => put(&mut to, "to", map.next_value::<Option<Value>>()?)?,

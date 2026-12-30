@@ -24,6 +24,7 @@
       {"id":"16","quantity":-2.25},
       {"id":"17","quantity":"-2.25"},
       {"id":"18","quantity":0},
+      {"id":"음의 영","quantity":-0},
       {"id":"19","quantity":false},
       {"id":"22","quantity":1},
       {"id":"하한 밖","quantity":{"float":"-2e20"}},
@@ -36,6 +37,18 @@
     ]
   },
   "cases": [
+    {
+      "name": "음의 영과 같은 수를 고르면 영도 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"equals","value":-0},"sort":[]},
+      "action": "query",
+      "expect": {"result":["18","음의 영"]}
+    },
+    {
+      "name": "영 이상인 수에는 음의 영도 든다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":0},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","5","11","12","13","15","18","음의 영","22","상한 밖"]}
+    },
     {
       "name": "수 5를 고르면 문자열 5와 그 문자열 배열은 빠진다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"equals","value":5},"sort":[]},
@@ -58,13 +71,13 @@
       "name": "3 이하를 고르면 3도 남는다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"lte","value":3},"sort":[]},
       "action": "query",
-      "expect": {"result":["1","3","14","16","18","22","하한 밖","큰 음수"]}
+      "expect": {"result":["1","3","14","16","18","음의 영","22","하한 밖","큰 음수"]}
     },
     {
       "name": "3 미만을 고르면 3은 빠진다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"lt","value":3},"sort":[]},
       "action": "query",
-      "expect": {"result":["3","14","16","18","22","하한 밖","큰 음수"]}
+      "expect": {"result":["3","14","16","18","음의 영","22","하한 밖","큰 음수"]}
     },
     {
       "name": "수의 범위는 양 끝과 그 사이 소수를 남긴다.",
@@ -88,7 +101,7 @@
       "name": "4.5 미만을 고르면 4는 남고 4.5는 빠진다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"lt","value":4.5},"sort":[]},
       "action": "query",
-      "expect": {"result":["1","3","5","14","16","18","22","하한 밖","큰 음수"]}
+      "expect": {"result":["1","3","5","14","16","18","음의 영","22","하한 밖","큰 음수"]}
     },
     {
       "name": "수 1을 고르면 참과 문자열 1과 그 문자열을 담은 배열은 빠진다.",
@@ -100,13 +113,13 @@
       "name": "수 0을 고르면 거짓과 문자열 0은 빠진다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"equals","value":0},"sort":[]},
       "action": "query",
-      "expect": {"result":["18"]}
+      "expect": {"result":["18","음의 영"]}
     },
     {
       "name": "큰 음수에서 시작하는 범위는 그 수를 남기고 더 작은 수를 뺀다.",
       "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":{"float":"-1e20"},"to":1},"sort":[]},
       "action": "query",
-      "expect": {"result":["14","16","18","22","큰 음수"]}
+      "expect": {"result":["14","16","18","음의 영","22","큰 음수"]}
     },
     {
       "name": "큰 양수로 끝나는 범위는 그 수를 남기고 더 큰 수를 뺀다.",

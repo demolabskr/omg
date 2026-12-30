@@ -123,10 +123,10 @@ impl Calendar {
     fn read(&self, text: &str) -> Option<(i64, Option<i64>)> {
         let date = stored_date(text)?;
         let mut parts = date.split('-').map(|part| part.parse::<i64>().ok());
-        let days = days(parts.next()??, parts.next()??, parts.next()??);
+        let day = days(parts.next()??, parts.next()??, parts.next()??);
         let rest = &text[date.len()..];
         if rest.is_empty() {
-            return Some((days, None));
+            return Some((day, None));
         }
         let time = rest.strip_prefix(['T', ' '])?;
         let (hour, minute) = (two(time, 0)?, two(time, 3)?);
@@ -134,10 +134,11 @@ impl Calendar {
             return None;
         }
         let zone = zone(time.get(5..)?)?;
-        let written = days * DAY + hour * 60 + minute;
+        let written = day * DAY + hour * 60 + minute;
         let minutes = zone
             .and_then(|zone| Some(written - zone + self.offset(written - zone)?))
-            .unwrap_or(written);
+            .unwrap_or(written)
+            .clamp(days(0, 1, 1) * DAY, (days(9999, 12, 31) + 1) * DAY - 1);
         Some((
             minutes.div_euclid(DAY),
             Some(minutes.rem_euclid(DAY).div_euclid(60)),
@@ -154,9 +155,19 @@ fn two(text: &str, at: usize) -> Option<i64> {
 
 /// 분 뒤에 적힌 초와 시간대. 시간대가 없으면 `Some(None)`, 읽을 수 없으면 `None`이다.
 fn zone(rest: &str) -> Option<Option<i64>> {
-    let rest = rest.trim_start_matches(|letter: char| {
-        letter.is_ascii_digit() || letter == ':' || letter == '.'
-    });
+    let mut rest = rest;
+    if let Some(seconds) = rest.strip_prefix(':') {
+        if two(seconds, 0)? > 59 {
+            return None;
+        }
+        rest = seconds.get(2..)?;
+        if let Some(fraction) = rest.strip_prefix('.') {
+            rest = fraction.trim_start_matches(|letter: char| letter.is_ascii_digit());
+            if rest.len() == fraction.len() {
+                return None;
+            }
+        }
+    }
     let sign = match rest.as_bytes().first() {
         None => return Some(None),
         Some(b'Z' | b'z') if rest.len() == 1 => return Some(Some(0)),
@@ -164,14 +175,14 @@ fn zone(rest: &str) -> Option<Option<i64>> {
         Some(b'-') => -1,
         _ => return None,
     };
-    let digits: String = rest[1..].chars().filter(|letter| *letter != ':').collect();
-    let hours = two(&digits, 0)?;
-    let minutes = if digits.len() == 2 {
-        0
-    } else {
-        two(&digits, 2)?
+    let hours = two(rest, 1)?;
+    let minutes = match rest.get(3..)? {
+        "" => 0,
+        tail if tail.len() == 2 => two(tail, 0)?,
+        tail if tail.len() == 3 && tail.starts_with(':') => two(tail, 1)?,
+        _ => return None,
     };
-    (digits.len() <= 4).then_some(Some(sign * (hours * 60 + minutes)))
+    (hours <= 23 && minutes <= 59).then_some(Some(sign * (hours * 60 + minutes)))
 }
 
 /// 월요일이 1이다.
@@ -287,6 +298,132 @@ mod tests {
             part("2026-12-31T15:00Z", Unit::Hour, &seoul).as_deref(),
             Some("00")
         );
+    }
+
+    #[test]
+    fn 초와_시차를_읽으면_날짜_조건과_묶기에_같은_때를_쓴다() {
+        let calendar = Calendar {
+            offsets: vec![(0, 540)],
+            ..Calendar::default()
+        };
+        for (time, day, hour) in [
+            ("15:00", "01", "15"),
+            ("15:00Z", "02", "00"),
+            ("15:00z", "02", "00"),
+            ("15:00:00Z", "02", "00"),
+            ("15:00:59.9Z", "02", "00"),
+            ("15:00:00.123456789+09:00", "01", "15"),
+            ("15:00-0330", "02", "03"),
+            ("15:00+09", "01", "15"),
+            ("15:00:00", "01", "15"),
+            ("15:00-00:00", "02", "00"),
+            ("15:00+23:59", "01", "00"),
+            ("15:00-23:59", "02", "23"),
+        ] {
+            let text = format!("2026-07-01T{time}");
+            let date = format!("2026-07-{day}");
+            assert_eq!(
+                calendar.date(&text).as_deref(),
+                Some(date.as_str()),
+                "{time}"
+            );
+            assert_eq!(part(&text, Unit::Day, &calendar), Some(date), "{time}");
+            assert_eq!(
+                part(&text, Unit::Hour, &calendar).as_deref(),
+                Some(hour),
+                "{time}"
+            );
+        }
+    }
+
+    #[test]
+    fn 시각을_읽지_못하면_적힌_날짜로_견주고_묶음은_비운다() {
+        let calendar = Calendar {
+            offsets: vec![(0, 540)],
+            ..Calendar::default()
+        };
+        for time in [
+            "15:00-99:99",
+            "15:00-24:00",
+            "15:00+24:00",
+            "15:00+00:60",
+            "15:00+09:",
+            "15:00+0:0:00",
+            "15:00+09:0",
+            "15:00+090",
+            "15:00+09:00:00",
+            "15:00:99Z",
+            "15:00:60Z",
+            "15:001..:Z",
+            "15:00:Z",
+            "15:00:5Z",
+            "15:00:00.Z",
+            "15:00.5Z",
+            "15:00::00Z",
+            "23:30:99",
+            "15:00:00.１Z",
+            "15:00:０１Z",
+        ] {
+            let text = format!("2026-07-01T{time}");
+            assert_eq!(
+                calendar.date(&text).as_deref(),
+                Some("2026-07-01"),
+                "{time}"
+            );
+            assert_eq!(calendar.part(&text, Unit::Day), None, "{time}");
+            assert_eq!(calendar.part(&text, Unit::Hour), None, "{time}");
+        }
+    }
+
+    #[test]
+    fn 달력으로_옮긴_분을_첫_분과_마지막_분_사이로_고정한다() {
+        for (offset, texts, date, hour, minute) in [
+            (
+                -300,
+                [
+                    "0000-01-01T05:00Z",
+                    "0000-01-01T04:59Z",
+                    "0000-01-01T00:00+23:00",
+                ],
+                "0000-01-01",
+                "00",
+                "00",
+            ),
+            (
+                540,
+                [
+                    "9999-12-31T14:59Z",
+                    "9999-12-31T15:00Z",
+                    "9999-12-31T23:59-20:00",
+                ],
+                "9999-12-31",
+                "23",
+                "59",
+            ),
+        ] {
+            let calendar = Calendar {
+                offsets: vec![(0, offset)],
+                ..Calendar::default()
+            };
+            for text in texts {
+                assert_eq!(calendar.date(text).as_deref(), Some(date), "{text}");
+                assert_eq!(
+                    calendar.read(text),
+                    calendar.read(&format!("{date}T{hour}:{minute}"))
+                );
+                for (unit, wanted) in [
+                    (Unit::Day, date),
+                    (Unit::Year, &date[..4]),
+                    (Unit::Hour, hour),
+                ] {
+                    assert_eq!(
+                        part(text, unit, &calendar).as_deref(),
+                        Some(wanted),
+                        "{text}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]

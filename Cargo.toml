@@ -4,7 +4,7 @@ members = ["crates/omgr-query", "crates/omgr-core", "crates/omgr-web", "crates/o
 default-members = ["crates/omgr-query", "crates/omgr-core", "crates/omgr-web", "crates/omgr-file", "crates/omgr-file-web", "crates/omgr-formula", "crates/omgr-formula-web"]
 
 [workspace.package]
-version = "0.22.1"
+version = "0.22.2"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
@@ -17,7 +17,8 @@ omgr-file = { path = "crates/omgr-file" }
 omgr-formula = { path = "crates/omgr-formula" }
 omgr-query = { path = "crates/omgr-query" }
 serde = { version = "1.0.230", features = ["derive"] }
-serde_json = "1.0.157"
+# 다른 구현과 같은 배정밀도 값으로 JSON 수를 읽는다.
+serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 
 [workspace.lints.rust]
 unsafe_code = "deny"
