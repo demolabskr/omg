@@ -1,7 +1,7 @@
 //! 공통 정답표로 수식 규칙을 확인한다.
 use common::{MAX_SAFE, array, keys};
 use omgr_formula::{Decimal, ErrorCode, Numeric, ParseErrorKind, Rounding, Sheet, Value};
-#[path = "../../../conformance/common.rs"]
+#[path = "../../conformance/common.rs"]
 mod common;
 
 use common::{Check, fields, string};
@@ -9,7 +9,7 @@ use serde_json::{Value as Json, json};
 
 #[test]
 fn conformance() -> Check<()> {
-    common::run(env!("CARGO_MANIFEST_DIR"), "formula", "calculate", execute)
+    common::run(env!("CARGO_MANIFEST_DIR"), "formula", execute)
 }
 
 fn numeric(column: &Json) -> Check<Numeric> {
@@ -160,7 +160,10 @@ fn make_sheet(data: &Json) -> Check<Sheet> {
     Ok(sheet)
 }
 
-fn execute(data: &Json, input: &Json, expected: &mut Json) -> Check<Json> {
+fn execute(action: &str, data: &Json, input: &Json, expected: &mut Json) -> Check<Json> {
+    if action != "calculate" {
+        return Err("지원하지 않는 작업이다.".into());
+    }
     let mut sheet = make_sheet(data)?;
     fields(input, &["formulas", "cells"], &[])?;
     let formulas = array(&input["formulas"])?;

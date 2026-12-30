@@ -1,7 +1,7 @@
 //! 공통 정답표로 파일 규칙을 확인한다.
 use base64::{Engine, engine::general_purpose::STANDARD};
 use omgr_file::{Cell, read};
-#[path = "../../../conformance/common.rs"]
+#[path = "../../conformance/common.rs"]
 mod common;
 
 use common::{Check, fields, string};
@@ -9,7 +9,7 @@ use serde_json::{Value as Json, json};
 
 #[test]
 fn conformance() -> Check<()> {
-    common::run(env!("CARGO_MANIFEST_DIR"), "file", "read", execute)
+    common::run(env!("CARGO_MANIFEST_DIR"), "file", execute)
 }
 
 fn content(source: &Json) -> Check<Option<Vec<u8>>> {
@@ -50,7 +50,10 @@ fn normalize_numbers(result: &mut Json) -> Check<()> {
     Ok(())
 }
 
-fn execute(data: &Json, input: &Json, expected: &mut Json) -> Check<Json> {
+fn execute(action: &str, data: &Json, input: &Json, expected: &mut Json) -> Check<Json> {
+    if action != "read" {
+        return Err("지원하지 않는 작업이다.".into());
+    }
     let sources = ["text", "base64", "path"];
     fields(data, &[], &sources)?;
     fields(

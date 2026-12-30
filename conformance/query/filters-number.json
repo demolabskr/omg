@@ -1,0 +1,145 @@
+{
+  "version": 1,
+  "description": "숫자 셀은 지수와 불필요한 부호나 영을 뺀 십진 문자열로 거른다.",
+  "data": {
+    "columns": [
+      {"key":"n","type":"number"}
+    ],
+    "rows": [
+      {"id":"1","n":3},
+      {"id":"2","n":3.5},
+      {"id":"3","n":null},
+      {"id":"4","n":0},
+      {"id":"5","n":3.25},
+      {"id":"6","n":1e-07},
+      {"id":"7","n":{"float":"1e20"}},
+      {"id":"9","n":-2.25},
+      {"id":"10","n":"-2.25"},
+      {"id":"11","n":0.1},
+      {"id":"12","n":0.30000000000000004},
+      {"id":"13","n":0.3},
+      {"id":"15","n":null},
+      {"id":"16","n":"3"},
+      {"id":"표기0","n":" 3"},
+      {"id":"표기1","n":"3 "},
+      {"id":"표기2","n":"1e20"},
+      {"id":"표기3","n":"03.25"},
+      {"id":"표기5","n":"1e-7"},
+      {"id":"표기6","n":"03"},
+      {"id":"표기7","n":"0.10000000000000001"},
+      {"id":"표기8","n":"+0"},
+      {"id":"문자","n":"NaN"},
+      {"id":"정수","n":"3.0"},
+      {"id":"글자","n":"0.3"},
+      {"id":"빈 글자","n":""},
+      {"id":"다른 부호","n":2.25},
+      {"id":"부호","n":"-2.250"},
+      {"id":"가까운 수","n":1.0000000000000002},
+      {"id":"먼 표기","n":"1.0000000000000003"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "정수 뒤에 소수점과 영을 붙이면 원문이 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"3.0"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["정수"]}
+    },
+    {
+      "name": "수 앞에 공백을 두면 숫자 셀은 빠지고 공백까지 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":" 3"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기0"]}
+    },
+    {
+      "name": "NaN 필터는 수를 빼고 같은 문자열만 남긴다.",
+      "input": {"search":"","filters":{"n":"NaN"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["문자"]}
+    },
+    {
+      "name": "빈 필터는 빈 문자열만 남기고 널과 수는 뺀다.",
+      "input": {"search":"","filters":{"n":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["빈 글자"]}
+    },
+    {
+      "name": "수 뒤에 공백을 두면 공백까지 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"3 "},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기1"]}
+    },
+    {
+      "name": "큰 수를 지수로 적으면 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"1e20"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기2"]}
+    },
+    {
+      "name": "지수를 풀어 쓴 큰 수 필터에는 수가 맞는다.",
+      "input": {"search":"","filters":{"n":"100000000000000000000"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["7"]}
+    },
+    {
+      "name": "소수 앞에 영을 더하면 글자만 남고 같은 수는 빠진다.",
+      "input": {"search":"","filters":{"n":"03.25"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기3"]}
+    },
+    {
+      "name": "작은 수는 지수를 풀어 쓴다.",
+      "input": {"search":"","filters":{"n":"0.0000001"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["6"]}
+    },
+    {
+      "name": "작은 수를 지수로 적으면 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"1e-7"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기5"]}
+    },
+    {
+      "name": "정수 앞에 영을 붙이면 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"03"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기6"]}
+    },
+    {
+      "name": "음수 소수 필터는 부호와 소수 자리가 같은 수와 원문이 같은 글자를 남긴다.",
+      "input": {"search":"","filters":{"n":"-2.25"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["9","10"]}
+    },
+    {
+      "name": "같은 수로 읽히는 긴 소수는 같은 글자만 남긴다.",
+      "input": {"search":"","filters":{"n":"0.10000000000000001"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기7"]}
+    },
+    {
+      "name": "0.3으로 거르면 수 0.3과 문자열 0.3은 남고 이웃한 큰 수는 빠진다.",
+      "input": {"search":"","filters":{"n":"0.3"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["13","글자"]}
+    },
+    {
+      "name": "영 앞에 더하기 기호를 쓰면 같은 글자만 남는다.",
+      "input": {"search":"","filters":{"n":"+0"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["표기8"]}
+    },
+    {
+      "name": "같은 길이의 표기 중 실제 값에 더 가까운 쪽은 숫자 셀과 맞는다.",
+      "input": {"search":"","filters":{"n":"1.0000000000000002"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["가까운 수"]}
+    },
+    {
+      "name": "같은 길이의 표기 중 실제 값에서 더 먼 쪽은 원문이 같은 문자열에만 맞는다.",
+      "input": {"search":"","filters":{"n":"1.0000000000000003"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["먼 표기"]}
+    }
+  ]
+}

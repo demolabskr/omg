@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "description": "조직의 상위 관계를 따라 하위를 고르고 순환하는 조직도 한 번씩 남긴다.",
+  "data": {
+    "columns": [
+      {"key":"dept","type":"org","parents":{"영업":"본사","영업1":"영업","지원":"본사","가":"나","나":"가","다":"다","라":"나","다음":"다","아래":"다"}}
+    ],
+    "rows": [
+      {"id":"1","dept":"영업"},
+      {"id":"2","dept":"영업1"},
+      {"id":"3","dept":"지원"},
+      {"id":"4","dept":"본사"},
+      {"id":"5","dept":"외부"},
+      {"id":"6","dept":null},
+      {"id":"7","dept":"가"},
+      {"id":"8","dept":"나"},
+      {"id":"9","dept":"다"},
+      {"id":"10","dept":"라"},
+      {"id":"11","dept":""},
+      {"id":"아래","dept":"아래"},
+      {"id":"다른 항목","dept":["지원","영업1"]}
+    ]
+  },
+  "cases": [
+    {
+      "name": "조직은 기본으로 고른 곳만 남긴다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["영업"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1"]}
+    },
+    {
+      "name": "하위 포함을 켜고 영업을 고르면 영업과 그 아래 조직이 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["영업"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","다른 항목"]}
+    },
+    {
+      "name": "본사의 하위까지 고르면 손자 조직과 다른 가지의 조직도 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["본사"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","다른 항목"]}
+    },
+    {
+      "name": "서로가 상위인 두 조직은 하나를 고르면 둘과 그 아래가 한 번씩 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["가"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"result":["7","8","10"]}
+    },
+    {
+      "name": "자기 자신을 상위로 두어도 자신과 그 아래가 한 번씩 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["다"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"result":["9","아래"]}
+    },
+    {
+      "name": "하위 포함이 거짓이면 조직의 하위는 빠지고 선택한 조직만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["영업"],"includeChildren":false},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1"]}
+    },
+    {
+      "name": "외부와 영업을 함께 고르고 하위를 포함하면 영업1도 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"dept","op":"in","values":["외부","영업"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","5","다른 항목"]}
+    }
+  ]
+}

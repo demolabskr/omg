@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "description": "요청에 오류가 여럿이면 행이 없어도 첫 오류의 속성과 원래 순번을 알린다.",
+  "data": {
+    "columns": [
+      {"key":"name","type":"text"},
+      {"key":"category","type":"select","sortable":true},
+      {"key":"secret","type":"text","filterable":false,"searchable":true,"sortable":false},
+      {"key":"quantity","type":"number"}
+    ],
+    "rows": [
+
+    ]
+  },
+  "cases": [
+    {
+      "name": "필터를 막은 열과 조건에 없는 열을 쓰면 필터 오류부터 알린다.",
+      "input": {"search":"","filters":{"secret":""},"condition":{"key":"none","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.secret"}}
+    },
+    {
+      "name": "조건에 없는 열과 정렬이 막힌 열을 쓰면 조건의 열부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"none","op":"empty"},"sort":[{"key":"secret","direction":"desc"}]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "첫 가지의 연산자와 다음 가지의 열이 틀리면 첫 가지의 연산자부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"all":[{"key":"name","op":"gte"}]},{"key":"none","op":"empty"}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.any[0].all[0].op"}}
+    },
+    {
+      "name": "없는 열에 연산자와 끝값까지 잘못 적으면 열 키부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"none","op":"gte","to":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "조건을 막은 글자 열에 수 비교를 쓰면 연산자보다 열 키부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"secret","op":"gte","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "선택 열에 글자 포함과 끝값을 지정하면 연산자부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"contains","value":"정상","to":4},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "비었음에 기준과 끝과 목록과 하위 포함을 주면 기준부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"empty","value":1,"to":2,"values":["항목"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "같음의 기준도 틀리고 끝값과 목록도 있으면 끝값부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":3,"to":2,"values":["목록"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "같음에 목록과 하위 포함을 더하고 기준을 수로 쓰면 목록부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":3,"values":["목록"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "선택 열에 목록을 빼고 하위 포함을 켜면 목록보다 하위 포함부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "수 범위의 시작이 글자이고 끝이 거짓이면 시작값부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":"시작","to":false},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "필터와 조건과 정렬이 모두 잘못되면 행이 없어도 필터부터 알린다.",
+      "input": {"search":"","filters":{"x":"1"},"condition":{"key":"none","op":"empty"},"sort":[{"key":"none","direction":"asc"}]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.x"}}
+    },
+    {
+      "name": "공백 다음에 빈 항목이 두 개 있으면 첫 빈 항목의 순번을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["가"," ","",""]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values[2]"}}
+    },
+    {
+      "name": "앞에 빈 묶음이 있어도 잘못된 열의 원래 순번을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"all":[]},{"key":"x","op":"empty"}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.any[1].key"}}
+    },
+    {
+      "name": "조건이 맞으면 정렬에서 처음 틀린 열을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"empty"},"sort":[{"key":"name","direction":"asc"},{"key":"none","direction":"desc"}]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"sort[1].key"}}
+    },
+    {
+      "name": "정렬 열을 되풀이하면 두 번째 열의 키를 알린다.",
+      "input": {"search":"","filters":{},"condition":null,"sort":[{"key":"name","direction":"asc"},{"key":"name","direction":"desc"}]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"sort[1].key"}}
+    },
+    {
+      "name": "정렬을 막은 열 뒤에 없는 열이 오면 첫 정렬 열부터 알린다.",
+      "input": {"search":"","filters":{},"condition":null,"sort":[{"key":"secret","direction":"desc"},{"key":"none","direction":"asc"}]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"sort[0].key"}}
+    }
+  ]
+}

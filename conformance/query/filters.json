@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "description": "글자와 참거짓과 배열 항목을 필터로 거르고 잘못된 열 키를 알린다.",
+  "data": {
+    "columns": [
+      {"key":"t","type":"text"},
+      {"key":"n","type":"number"},
+      {"key":"x","type":"text","filterable":false,"sortable":false},
+      {"key":"tags","type":"select"},
+      {"key":"at","type":"date"}
+    ],
+    "rows": [
+      {"id":"1","t":"A","n":3,"x":"","tags":["긴급","Export"],"at":null},
+      {"id":"2","t":"a","n":3.5,"x":"","tags":["정기"],"at":null},
+      {"id":"3","t":"A","n":4,"x":"","tags":"ㄱ","at":null},
+      {"id":"4","t":true,"n":3,"x":"","tags":["정기",""],"at":null},
+      {"id":"5","t":false,"n":null,"x":"","tags":["가"],"at":null},
+      {"id":"6","t":"","n":null,"x":"","tags":"가","at":null},
+      {"id":"7","t":null,"n":"3.0","x":"","tags":"정기권","at":null},
+      {"id":"8","t":["","정기"],"n":["3"],"x":"","tags":"긴급","at":null},
+      {"id":"0","t":"true","n":3,"x":"","tags":"정기 ","at":null},
+      {"id":"10","t":" A","n":null,"x":"","tags":["Export","정기"],"at":null},
+      {"id":"11","t":"ㄱ","n":0,"x":"","tags":[],"at":null},
+      {"id":"12","t":"가","n":"0","x":"","tags":[""],"at":null},
+      {"id":"13","t":"가","n":"0.0","x":"","tags":"\u001fExport\u001f긴급","at":null},
+      {"id":"부호","t":"False","n":1,"x":"","tags":null,"at":null},
+      {"id":"소수","t":"다름","n":3.51,"x":"","tags":"정기권","at":null},
+      {"id":"빈 배열","t":[],"n":null,"x":"","tags":[],"at":null},
+      {"id":"참","t":"True","n":"3.50","x":"","tags":"가","at":null},
+      {"id":"한 항목","t":["A","a"],"n":"False","x":"","tags":"별도","at":null},
+      {"id":"원문","t":"나","n":"false","x":"","tags":[],"at":null},
+      {"id":"거짓","t":null,"n":false,"x":"","tags":[],"at":null},
+      {"id":"글자","t":"다","n":"3","x":"","tags":["기타"],"at":null},
+      {"id":"수와 일시","t":3,"n":null,"x":"","tags":[],"at":"2026-03-01T09:00Z"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "글자 필터는 대문자가 같은 셀과 배열만 남긴다.",
+      "input": {"search":"","filters":{"t":"A"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","3","한 항목"]}
+    },
+    {
+      "name": "두 필터 중 한쪽만 맞은 행은 빠진다.",
+      "input": {"search":"","filters":{"t":"A","n":"3"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1"]}
+    },
+    {
+      "name": "3.5로 거르면 3과 3.51은 빠지고 3.5는 남는다.",
+      "input": {"search":"","filters":{"n":"3.5"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["2"]}
+    },
+    {
+      "name": "참을 소문자로 거르면 참과 같은 문자열이 남는다.",
+      "input": {"search":"","filters":{"t":"true"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["4","0"]}
+    },
+    {
+      "name": "허용하지 않은 필터는 빈 글자여도 오류다.",
+      "input": {"search":"","filters":{"x":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.x"}}
+    },
+    {
+      "name": "모르는 필터는 열 키를 알린다.",
+      "input": {"search":"","filters":{"y":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.y"}}
+    },
+    {
+      "name": "거짓을 소문자로 거르면 글자 열의 거짓 셀을 고른다.",
+      "input": {"search":"","filters":{"t":"false"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["5"]}
+    },
+    {
+      "name": "빈 문자열은 배열의 빈 항목에도 맞는다.",
+      "input": {"search":"","filters":{"t":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["6","8"]}
+    },
+    {
+      "name": "정수 3으로 거르면 수 3과 글자 3과 글자 3이 든 배열이 남는다.",
+      "input": {"search":"","filters":{"n":"3"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","4","8","0","글자"]}
+    },
+    {
+      "name": "여러 필터 오류는 열 키 순서로 알린다.",
+      "input": {"search":"","filters":{"z":"","x":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.x"}}
+    },
+    {
+      "name": "필터는 여러 항목 중 하나의 표기와 맞으면 된다.",
+      "input": {"search":"","filters":{"tags":"정기"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","10"]}
+    },
+    {
+      "name": "조합 기호로 거르면 표기가 같은 문자열만 남고 배열은 빠진다.",
+      "input": {"search":"","filters":{"tags":"\u001fExport\u001f긴급"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["13"]}
+    },
+    {
+      "name": "초성으로 거르면 같은 자음만 남고 그 초성의 음절은 빠진다.",
+      "input": {"search":"","filters":{"tags":"ㄱ"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["3"]}
+    },
+    {
+      "name": "글자 앞에 공백이 붙으면 공백까지 같은 셀만 남긴다.",
+      "input": {"search":"","filters":{"t":" A"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["10"]}
+    },
+    {
+      "name": "필터에 쓸 수 없는 전각 문자와 이모지가 있으면 전각 문자 키를 먼저 알린다.",
+      "input": {"search":"","filters":{"😀":"","Ａ":""},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.Ａ"}}
+    },
+    {
+      "name": "없는 열 키 안의 점도 필터 오류 경로에 그대로 남는다.",
+      "input": {"search":"","filters":{"a.b":"값"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.a.b"}}
+    },
+    {
+      "name": "거짓의 첫 글자를 대문자로 쓰면 같은 문자열만 남는다.",
+      "input": {"search":"","filters":{"n":"False"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["한 항목"]}
+    },
+    {
+      "name": "소문자로 거짓을 쓰면 숫자 열의 거짓과 같은 문자열을 남긴다.",
+      "input": {"search":"","filters":{"n":"false"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["원문","거짓"]}
+    },
+    {
+      "name": "글자 열에 든 수 3에도 필터 문자열 3이 맞는다.",
+      "input": {"search":"","filters":{"t":"3"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["수와 일시"]}
+    },
+    {
+      "name": "날짜만 적은 필터에는 시각이 붙은 날짜가 맞지 않는다.",
+      "input": {"search":"","filters":{"at":"2026-03-01"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":[]}
+    },
+    {
+      "name": "시각이 붙은 날짜는 원문 전체를 적은 필터에 맞는다.",
+      "input": {"search":"","filters":{"at":"2026-03-01T09:00Z"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["수와 일시"]}
+    },
+    {
+      "name": "배열 항목과 대소문자가 다르면 필터에 맞지 않는다.",
+      "input": {"search":"","filters":{"tags":"export"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":[]}
+    }
+  ]
+}

@@ -105,7 +105,6 @@ pub fn keys<'a>(items: &'a Json, key: &str) -> Check<Vec<&'a str>> {
     Ok(keys)
 }
 
-#[allow(dead_code)] // 조회에는 정수를 지정하는 속성이 없다.
 pub fn integer(value: &Json) -> Check<i64> {
     let number = value.as_f64().ok_or("수가 필요하다.")?;
     if number.fract() != 0.0 {
@@ -115,7 +114,6 @@ pub fn integer(value: &Json) -> Check<i64> {
     Ok(number as i64)
 }
 
-#[allow(dead_code)] // 조회에서는 큰 실수를 쓰지 않는다.
 pub fn large_float(value: &Json) -> Check<f64> {
     fields(value, &["float"], &[])?;
     let text = string(&value["float"])?;
@@ -129,7 +127,7 @@ pub fn large_float(value: &Json) -> Check<f64> {
     Ok(number)
 }
 
-#[allow(dead_code)] // 조회에서는 큰 실수를 쓰지 않는다.
+#[allow(dead_code)] // 조회는 기대하는 답의 큰 수만 변환한다.
 pub fn real(number: f64) -> Check<Json> {
     if !number.is_finite() {
         return Err("유한한 수가 필요하다.".into());
@@ -154,22 +152,20 @@ fn equal(a: &Json, b: &Json) -> bool {
     }
 }
 
-type Execute = fn(&Json, &Json, &mut Json) -> Check<Json>;
+type Execute = fn(&str, &Json, &Json, &mut Json) -> Check<Json>;
 
-fn check(data: &Json, case: &Json, action: &str, execute: Execute) -> Check<()> {
+fn check(data: &Json, case: &Json, execute: Execute) -> Check<()> {
     fields(case, &["name", "input", "action", "expect"], &[])?;
-    if case["action"] != action {
-        return Err("지원하지 않는 작업이다.".into());
-    }
+    let action = string(&case["action"])?;
     let mut expected = case["expect"].clone();
-    let actual = execute(data, &case["input"], &mut expected)?;
+    let actual = execute(action, data, &case["input"], &mut expected)?;
     if !equal(&actual, &expected) {
         return Err(format!("기대값 {expected}, 실제 값 {actual}").into());
     }
     Ok(())
 }
 
-fn run_file(path: &Path, action: &str, execute: Execute, failures: &mut Vec<String>) -> Check<()> {
+fn run_file(path: &Path, execute: Execute, failures: &mut Vec<String>) -> Check<()> {
     let bytes = fs::read(path)?;
     let mut reader = serde_json::Deserializer::from_slice(&bytes);
     let file = Reader.deserialize(&mut reader)?;
@@ -187,14 +183,14 @@ fn run_file(path: &Path, action: &str, execute: Execute, failures: &mut Vec<Stri
         let name = case["name"].as_str().unwrap_or("").trim();
         if name.is_empty() {
             failures.push(format!("{} [{index}] 이름이 없다.", path.display()));
-        } else if let Err(error) = check(&file["data"], case, action, execute) {
+        } else if let Err(error) = check(&file["data"], case, execute) {
             failures.push(format!("{} [{index}] {name}: {error}", path.display()));
         }
     }
     Ok(())
 }
 
-pub fn run(root: &str, engine: &str, action: &str, execute: Execute) -> Check<()> {
+pub fn run(root: &str, engine: &str, execute: Execute) -> Check<()> {
     let dir = Path::new(root).join("../../conformance").join(engine);
     let mut paths = fs::read_dir(dir)?
         .map(|entry| entry.map(|item| item.path()))
@@ -206,7 +202,7 @@ pub fn run(root: &str, engine: &str, action: &str, execute: Execute) -> Check<()
     }
     let mut failures = Vec::new();
     for path in paths {
-        if let Err(error) = run_file(&path, action, execute, &mut failures) {
+        if let Err(error) = run_file(&path, execute, &mut failures) {
             failures.push(format!("{}: {error}", path.display()));
         }
     }

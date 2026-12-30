@@ -47,6 +47,7 @@ cargo는 `./cargo.sh`로 부른다(Windows에서는 `cargo`). 빌드 결과를 �
 | `crates/omgr-file` | XLSX, CSV와 JSON 엔진 |
 | `crates/omgr-formula` | 수식 엔진 |
 | `crates/omgr-web`, `omgr-file-web`, `omgr-formula-web` | 위의 것을 WebAssembly로 묶는 연결부다. |
+| `crates/conformance` | 세 엔진의 Rust 시험이 공통 정답표를 읽고 답을 견줄 때 함께 쓰는 코드다. 크레이트가 아니다. |
 | `web` | 화면을 그리는 JavaScript는 `web/src`, 단위 시험은 `web/test`, 조회의 JSON Schema는 `web/schema`에 있다. |
 | `conformance` | 조회, 파일과 수식 엔진의 공통 정답표 |
 | `examples/orders` | 가상 주문 예제와 서버 |

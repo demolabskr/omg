@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "description": "공백으로 나눈 낱말을 대소문자와 순서에 관계없이 한 행의 열과 배열 항목에서 찾는다.",
+  "data": {
+    "columns": [
+      {"key":"name","type":"text"},
+      {"key":"place","type":"text"},
+      {"key":"a","type":"text"},
+      {"key":"b","type":"text"},
+      {"key":"open","type":"select","searchable":true}
+    ],
+    "rows": [
+      {"id":"행1","name":"김철수","place":"서울 창고","a":null,"b":null,"open":null},
+      {"id":"행2","name":"김철호","place":"Busan","a":null,"b":null,"open":null},
+      {"id":"행3","name":"까치","place":"ㄱㅅ","a":null,"b":null,"open":null},
+      {"id":"빈칸","name":null,"place":null,"a":null,"b":null,"open":null},
+      {"id":"가","name":null,"place":null,"a":"가","b":"나","open":["라","마"]},
+      {"id":"나","name":null,"place":null,"a":"가나","b":"","open":["라마"]},
+      {"id":"행7","name":null,"place":null,"a":true,"b":3,"open":[]},
+      {"id":"행8","name":null,"place":null,"a":null,"b":null,"open":[]},
+      {"id":"행9","name":null,"place":null,"a":"ΟΣ","b":"끝","open":[]},
+      {"id":"행10","name":null,"place":null,"a":"e\u0301","b":null,"open":[]},
+      {"id":"행11","name":null,"place":null,"a":"é","b":null,"open":[]},
+      {"id":"경계","name":"수서울","place":"경기","a":null,"b":null,"open":[]},
+      {"id":"띄어쓰기","name":"수 서울","place":"","a":null,"b":null,"open":[]},
+      {"id":"한 행","name":"철수","place":"Busan","a":null,"b":null,"open":null},
+      {"id":"점 있는 대문자","name":"\u0130","place":null,"a":null,"b":null,"open":null},
+      {"id":"소문자","name":"i","place":null,"a":null,"b":null,"open":null}
+    ]
+  },
+  "cases": [
+    {
+      "name": "공백뿐인 검색어는 값이 없는 행도 남긴다.",
+      "input": {"search":"  ","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행1","행2","행3","빈칸","가","나","행7","행8","행9","행10","행11","경계","띄어쓰기","한 행","점 있는 대문자","소문자"]}
+    },
+    {
+      "name": "전각 공백으로 나눈 낱말은 다른 열에 있어도 된다.",
+      "input": {"search":"ㅊㄱ\u3000철수","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행1"]}
+    },
+    {
+      "name": "영문 대소문자와 낱말 순서가 달라도 두 낱말이 맞는 행은 남는다.",
+      "input": {"search":"BUSAN 김","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행2"]}
+    },
+    {
+      "name": "두 낱말 중 하나만 가진 행은 빼고 둘 다 가진 행만 남긴다.",
+      "input": {"search":"busan 철수","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["한 행"]}
+    },
+    {
+      "name": "한 낱말이 한 열 안에서 이어져야 그 행이 남는다.",
+      "input": {"search":"가나","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["나"]}
+    },
+    {
+      "name": "각 낱말이 두 열과 배열의 별도 항목에 흩어져도 그 행은 남는다.",
+      "input": {"search":"가 라 마 나","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["가","나"]}
+    },
+    {
+      "name": "분해한 글자와 조합한 글자를 구별한다.",
+      "input": {"search":"é","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행11"]}
+    },
+    {
+      "name": "단어 끝도 글자마다 소문자로 바꾼다.",
+      "input": {"search":"οσ","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행9"]}
+    },
+    {
+      "name": "검색어가 비면 모든 행이 입력 순서대로 남는다.",
+      "input": {"search":"","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["행1","행2","행3","빈칸","가","나","행7","행8","행9","행10","행11","경계","띄어쓰기","한 행","점 있는 대문자","소문자"]}
+    },
+    {
+      "name": "유니코드 공백마다 낱말을 나누면 같은 행의 두 글자로 모든 낱말을 찾는다.",
+      "input": {"search":"가\t나\n가\u000b나\f가\r나 가\u0085나\u00a0가\u1680나\u2000가\u2001나\u2002가\u2003나\u2004가\u2005나\u2006가\u2007나\u2008가\u2009나\u200a가\u2028나\u2029가\u202f나\u205f가\u3000나","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["가","나"]}
+    },
+    {
+      "name": "가와 나 사이의 U+001F는 낱말을 나누지 않아 두 글자가 따로 있는 행은 빠진다.",
+      "input": {"search":"가\u001f나","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":[]}
+    },
+    {
+      "name": "i와 결합점으로 검색하면 점이 붙은 대문자 아이만 남는다.",
+      "input": {"search":"i\u0307","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["점 있는 대문자"]}
+    }
+  ]
+}
