@@ -23,5 +23,9 @@ zip = { version = "9.10.1", default-features = false, features = ["deflate"] }
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
 rust_xlsxwriter = { version = "0.107.0", features = ["wasm"] }
 
+[dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }
+base64 = "0.22.1"
+
 [lints]
 workspace = true

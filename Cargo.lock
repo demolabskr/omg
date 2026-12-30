@@ -590,6 +590,7 @@ dependencies = [
 name = "omgr-file"
 version = "0.22.1"
 dependencies = [
+ "base64",
  "calamine",
  "encoding_rs",
  "quick-xml",
@@ -612,6 +613,10 @@ dependencies = [
 [[package]]
 name = "omgr-formula"
 version = "0.22.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "omgr-formula-web"

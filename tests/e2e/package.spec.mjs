@@ -49,7 +49,7 @@ test("공개한 모든 경로의 파일이 패키지에 들고 시험과 예제�
   const at = join(app, "node_modules", "omg");
   const files = Object.values(entries).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
   expect(files.filter((file) => !existsSync(join(at, file)))).toEqual([]);
-  expect(["crates", "web", "examples", "tests", "dist/test"].filter((name) => existsSync(join(at, name)))).toEqual([]);
+  expect(["crates", "web", "conformance", "examples", "tests", "dist/test"].filter((name) => existsSync(join(at, name)))).toEqual([]);
   // WebAssembly에 든 라이브러리의 고지를 함께 나눠 준다.
   const notices = await readFile(join(at, "dist", "THIRD-PARTY-NOTICES.txt"), "utf8");
   for (const name of ["encoding_rs", "wasm-bindgen", "zip", "Rust standard library"]) expect(notices).toMatch(new RegExp(`^${name} .*\\(`, "m"));

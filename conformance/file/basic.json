@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "description": "머리글이 있는 CSV를 읽는다.",
+  "data": { "text": "품목,수량\r\n\"상자, 대형\",003\r\n" },
+  "cases": [
+    {
+      "name": "따옴표 안의 쉼표와 수량 앞의 0을 보존한다.",
+      "input": {
+        "format": "csv",
+        "header": { "row": 1 },
+        "encoding": "utf-8"
+      },
+      "action": "read",
+      "expect": {
+        "result": {
+          "headers": ["품목", "수량"],
+          "rows": [
+            ["상자, 대형", "003"]
+          ]
+        }
+      }
+    },
+    {
+      "name": "닫지 않은 따옴표의 위치를 알린다.",
+      "input": {
+        "format": "csv",
+        "header": { "row": 1 },
+        "encoding": "utf-8",
+        "text": "a,b\n1,\"x"
+      },
+      "action": "read",
+      "expect": {
+        "error": {
+          "code": "FILE_DAMAGED",
+          "detail": "quote",
+          "at": { "row": 2, "column": 2 }
+        }
+      }
+    },
+    {
+      "name": "짧은 행과 중간 빈 줄을 그대로 두고 끝의 빈 줄을 뺀다.",
+      "input": {
+        "format": "csv",
+        "header": { "row": 1 },
+        "encoding": "utf-8",
+        "text": "a,b\nx\n\ny,\n\n"
+      },
+      "action": "read",
+      "expect": {
+        "result": {
+          "headers": ["a", "b"],
+          "rows": [
+            ["x"],
+            [],
+            ["y", ""]
+          ]
+        }
+      }
+    },
+    {
+      "name": "잘못된 UTF-8 바이트의 위치를 알린다.",
+      "input": {
+        "format": "csv",
+        "header": { "row": 1 },
+        "encoding": "utf-8",
+        "base64": "YSxiCv8sMQo="
+      },
+      "action": "read",
+      "expect": {
+        "error": {
+          "code": "FILE_ENCODING_INVALID",
+          "at": { "offset": 4 }
+        }
+      }
+    },
+    {
+      "name": "시트의 셀 값과 빈 칸, 빠진 행을 구분한다.",
+      "input": {
+        "format": "xlsx",
+        "header": { "row": 1 },
+        "base64": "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"
+      },
+      "action": "read",
+      "expect": {
+        "result": {
+          "headers": ["글", "수", "참", "날", "오", "식", "빈", "끝"],
+          "rows": [
+            ["가", { "float": "1e20" }, true, { "date": "2024-01-01" }, { "error": "#N/A" }, { "unresolved": true }, "", ""],
+            [],
+            ["", 7, "", "", "", "", "", ""]
+          ]
+        }
+      }
+    }
+  ]
+}
