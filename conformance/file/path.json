@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "description": "정답표와 같은 폴더의 CSV를 원본 바이트로 읽는다.",
+  "data": { "path": "orders.csv" },
+  "cases": [
+    {
+      "name": "공통 파일을 CP949로 읽는다.",
+      "input": { "format": "csv", "header": { "row": 1 }, "encoding": "cp949" },
+      "action": "read",
+      "expect": { "result": { "headers": ["품목", "수량"], "rows": [["연필", "003"]] } }
+    },
+    {
+      "name": "입력에 적은 파일로 공통 파일을 대신한다.",
+      "input": { "format": "csv", "header": { "row": 1 }, "path": "colors.csv" },
+      "action": "read",
+      "expect": { "result": { "headers": ["색"], "rows": [["노랑"]] } }
+    }
+  ]
+}

@@ -13,14 +13,47 @@ fn conformance() -> Check<()> {
 }
 
 fn content(source: &Json) -> Check<Option<Vec<u8>>> {
-    if source.get("path").is_some() {
-        return Err("곁에 둔 파일은 지원하지 않는다.".into());
-    }
-    match (source.get("text"), source.get("base64")) {
-        (None, None) => Ok(None),
-        (Some(text), None) => Ok(Some(string(text)?.as_bytes().to_vec())),
-        (None, Some(encoded)) => Ok(Some(STANDARD.decode(string(encoded)?)?)),
+    match (source.get("text"), source.get("base64"), source.get("path")) {
+        (None, None, None) => Ok(None),
+        (Some(text), None, None) => Ok(Some(string(text)?.as_bytes().to_vec())),
+        (None, Some(encoded), None) => Ok(Some(STANDARD.decode(string(encoded)?)?)),
+        (None, None, Some(path)) => {
+            let name = string(path)?;
+            if matches!(name, "" | "." | "..")
+                || name.contains(['/', '\\'])
+                || name.to_ascii_lowercase().ends_with(".json")
+                || std::path::Path::new(name).file_name() != Some(name.as_ref())
+            {
+                return Err("정답표와 같은 폴더의 자료 파일 이름이 필요하다.".into());
+            }
+            let dir =
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/file");
+            Ok(Some(std::fs::read(dir.join(name))?))
+        }
         _ => Err("파일 내용은 한 가지로만 적는다.".into()),
+    }
+}
+
+#[test]
+fn 잘못된_이름과_없는_파일과_겹친_내용을_거절한다() {
+    for name in [
+        "",
+        ".",
+        "..",
+        "./orders.csv",
+        r".\orders.csv",
+        "basic.json",
+        "path.JsOn",
+        "absent.csv",
+    ] {
+        assert!(content(&json!({"path":name})).is_err(), "{name}");
+    }
+    for source in [
+        json!({"path":"orders.csv","text":""}),
+        json!({"path":"orders.csv","base64":""}),
+        json!({"text":"","base64":""}),
+    ] {
+        assert!(content(&source).is_err());
     }
 }
 
