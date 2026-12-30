@@ -6,7 +6,7 @@ import { expect, Grid, test } from "./fixtures.mjs";
 async function make(page, server, options, before = "") {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, before]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: "1200px", maxWidth: "none", margin: 0, padding: 0 });
     window.audits = [];
@@ -277,7 +277,7 @@ test("복사와 끌기의 한도는 파일과 따로 본다", async ({ page, ser
 test("다른 표와 자료를 시트로 더하고 내보낼 수 없는 표가 있으면 만들지 않는다", async ({ page, server }) => {
   await make(page, server, table('exporting: { formats: ["xlsx"], sheets: () => [window.other, { name: "요약", columns: [{ key: "n", title: "건수", type: "number" }], rows: [{ n: 3 }] }] }'));
   await call(page, async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.other = await createGrid(document.querySelector("#box"), { label: "둘째", rows: [{ key: "a", name: "가" }], columns: [{ key: "name", title: "이름" }] });
   });
   await expect(page.locator("omgr-grid").nth(1)).toHaveAttribute("data-status", "ready");

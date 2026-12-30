@@ -2,6 +2,37 @@
 
 공개 API와 동작이 바뀐 내용을 판마다 남긴다. 정식 버전(1.0) 전에는 하위 호환을 보장하지 않는다.
 
+## 0.22.1
+
+제품 이름을 omgr에서 **OMG**(Oh My Grid)로 바꾼 판이다. 기능과 동작은 0.22.0과 같다.
+
+### 바꾼 것
+
+- 저장소는 `https://github.com/demolabskr/omg`다. 전의 주소는 새 주소로 이어지고 태그와 릴리스도 그대로 있다.
+- 패키지 이름은 `omg`다. `omg/react`, `omg/charts`, `omg/omgr.css`처럼 가져온다.
+- 릴리스에 붙이는 묶음은 `omg-<버전>.tgz`다.
+- 개발 도구의 제목은 «OMG 개발 도구»이고, 내려받는 기록 파일은 `omg-devtools.json`이다.
+- 예제 서버의 실행 파일은 `omg-example-orders`다.
+
+### 그대로인 것
+
+- 코드에 든 이름. `<omgr-grid>`와 `<omgr-pivot>`, `.omgr-*` 클래스, `--omgr-*` 변수, `omgr-light` 같은 테마, `OmgrGrid`와 `OmgrError`, `omgr-statechange` 같은 이벤트, 플러그인의 `omgr` 속성
+- 브라우저에 저장한 설정, 보기와 받아 둔 행. 저장 키가 같아 그대로 이어 쓴다.
+- 서버와 주고받는 요청과 응답
+- Rust 크레이트(`omgr-query`, `omgr-file`, `omgr-formula`)와 `dist`의 파일 이름
+
+### 옮길 때 할 일
+
+- 코드를 고치지 않으려면 `package.json`에서 의존성 이름은 `omgr`로 두고 주소만 바꾼다. `import "omgr"`가 그대로 된다.
+
+  ```json
+  { "dependencies": { "omgr": "https://github.com/demolabskr/omg/releases/download/v0.22.1/omg-0.22.1.tgz" } }
+  ```
+
+- 새 이름으로 옮기려면 `omgr`를 지우고 새 주소로 설치한 뒤, 가져오는 경로의 첫머리만 `omgr`에서 `omg`로 바꾼다. `omgr/omgr.css`는 `omg/omgr.css`가 된다. 한 앱에 두 이름을 함께 설치하지 않는다.
+- Rust 크레이트는 `git` 주소만 바꾼다. 여러 크레이트를 쓰면 주소를 모두 같게 적는다.
+- npm 레지스트리에 있는 `omg`는 이름만 같은 다른 패키지다. `npm install omg`로 받지 않는다.
+
 ## 0.22.0
 
 ### 더한 것

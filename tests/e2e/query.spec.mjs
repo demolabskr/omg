@@ -159,7 +159,7 @@ test("배열, loadRows와 서버 방식이 같은 결과를 내고 배열은 추
   await page.waitForTimeout(100);
   const before = traffic.queries.length;
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const rows = Array.from({ length: 1250 }, (_, index) => ({ key: `o-${String(index + 1).padStart(4, "0")}`, quantity: index + 1 }));
     const columns = [{ key: "quantity", title: "수량", type: "number" }];
     let loads = 0;
@@ -228,7 +228,7 @@ test("조직 조건은 하위 부서까지 찾는다", async ({ page, server, de
 test("표시 개수와 최근 검색어를 사용자와 메뉴별로 기억하고 끄면 저장하지 않는다", async ({ page, server, demo }) => {
   await page.goto(`${server}/two.html`);
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const make = async (user, menu) => {
       const container = document.body.appendChild(document.createElement("div"));
       return createGrid(container, {
@@ -268,7 +268,7 @@ test("표시 개수와 최근 검색어를 사용자와 메뉴별로 기억하�
 test("위아래 배치와 열 쪽 묶음에서 두 이동 막대가 같은 상태를 보인다", async ({ page, server, demo }) => {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const rows = Array.from({ length: 250 }, (_, index) => ({ key: `k${index}`, name: `이름 ${index}` }));
     await createGrid(document.body, { columns: [{ key: "name", title: "이름" }], rows, pageSize: 10, pager: { position: "both", block: 10 } });
@@ -299,7 +299,7 @@ test("길잡이의 서버 연결 예제대로 만든 표가 정렬을 배열로 
   await page.waitForLoadState("networkidle");
   asked.length = 0;
   await page.evaluate(async (text) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     await createGrid(document.body, new Function(`return (${text})`)());
   }, options);
@@ -323,7 +323,7 @@ test("길잡이의 읽기만 하는 목록은 검색어, 정렬 하나와 쪽 �
     await route.fulfill({ json: { rows, total: 90, page: request.page, pageSize: request.pageSize, resultId: "r1" } });
   });
   await page.evaluate(async (text) => {
-    const { createGrid, fromRest } = await import("omgr");
+    const { createGrid, fromRest } = await import("omg");
     document.body.replaceChildren();
     window.grid = await createGrid(document.body, new Function("fromRest", `return (${text})`)(fromRest));
   }, options);

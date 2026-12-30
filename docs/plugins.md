@@ -82,7 +82,7 @@ setup: async () => {
 }
 ```
 
-예제는 `examples/filter-plugin`의 Rust 크레이트와 `examples/frameworks/filter.html`이다. omgr의 WebAssembly와 따로 빌드하며 서로의 메모리를 보지 않는다.
+예제는 `examples/filter-plugin`의 Rust 크레이트와 `examples/frameworks/filter.html`이다. OMG의 WebAssembly와 따로 빌드하며 서로의 메모리를 보지 않는다.
 
 ## 필터와 정렬
 

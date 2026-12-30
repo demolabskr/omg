@@ -10,7 +10,7 @@ const BLUE = "#257de0";
 async function make(page, server, grid = "{}", ...charts) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([given, asked, rows, columns]) => {
-    const [omgr, { createChart, getCharts }, engine] = await Promise.all([import("omgr"), import("/dist/charts.js"), import("/frameworks/echarts.js")]);
+    const [omgr, { createChart, getCharts }, engine] = await Promise.all([import("omg"), import("/dist/charts.js"), import("/frameworks/echarts.js")]);
     document.body.innerHTML = '<main id="own"></main><div id="apart"></div>';
     Object.assign(document.querySelector("#own").style, { width: "1100px", maxWidth: "none", margin: 0 });
     const read = (text) => new Function(`return (${text})`)();

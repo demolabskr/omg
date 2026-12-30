@@ -5,10 +5,10 @@ use std::net::{Ipv4Addr, SocketAddr};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use omgr_example_orders::{AppState, app};
+use omg_example_orders::{AppState, app};
 use tokio::net::TcpListener;
 
-const USAGE: &str = "사용법: omgr-example-orders [--port 4173] [--root <저장소>]";
+const USAGE: &str = "사용법: omg-example-orders [--port 4173] [--root <저장소>]";
 
 struct Args {
     port: u16,

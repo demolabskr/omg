@@ -1,4 +1,4 @@
-// `omgr/charts` 진입점. 차트를 쓰지 않는 앱은 이 파일도 차트 엔진도 내려받지 않는다.
+// `omg/charts` 진입점. 차트를 쓰지 않는 앱은 이 파일도 차트 엔진도 내려받지 않는다.
 
 import { ChartBoard } from "./chart-board.js";
 import { OmgrError } from "./core.js";

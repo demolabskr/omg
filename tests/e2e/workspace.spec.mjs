@@ -5,7 +5,7 @@ import { expect, Grid, test } from "./fixtures.mjs";
 async function make(page, server, options, { width = 1200, status = "ready", before = "" } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, width, before]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: `${width}px`, maxWidth: "none", margin: 0, padding: 0 });
     window.ran = [];
@@ -443,7 +443,7 @@ const shared = (user, extra = "") => `{
 async function serve(page, server, user) {
   await page.goto(`${server}/two.html`);
   await call(page, async (name) => {
-    const [{ createGrid }, { createApi }, { createViewStore }] = await Promise.all([import("omgr"), import("/api.js"), import("/views.js")]);
+    const [{ createGrid }, { createApi }, { createViewStore }] = await Promise.all([import("omg"), import("/api.js"), import("/views.js")]);
     document.body.innerHTML = '<main id="box"></main>';
     window.api = createApi(name);
     window.stores = Object.fromEntries(["kim", "lee", "park"].map((user) => [user, createViewStore(user, "spec")]));
@@ -608,7 +608,7 @@ test("값 하나만 보기는 고르는 열에도 쓰고, 두 표를 최대화�
   await grid.settle();
   expect(await grid.keys()).toEqual(["b"]);
   expect(await call(page, async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const other = await createGrid(document.querySelector("#box"), { rows: [], columns: [{ key: "a", title: "a" }] });
     window.grid.runCommand("maximize");
     other.runCommand("maximize");
@@ -872,7 +872,7 @@ test("예제의 위쪽 테마 선택이 되살린 테마와 표 설정에서 바
 test("저절로 기억하는 설정을 남기지 못하면 장애마다 한 번 알린다", async ({ page, server }) => {
   await page.goto(`${server}/two.html`);
   const seen = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<div id="own"></div>';
     const grid = await createGrid(document.querySelector("#own"), { columns: [{ key: "key", title: "키" }, { key: "name", title: "이름" }], rows: [{ key: "a", name: "가" }], storage: { user: "kim", menu: "full" } });
     const codes = [];
@@ -899,7 +899,7 @@ test("저절로 기억하는 설정을 남기지 못하면 장애마다 한 번 
 test("옆 패널에 넣지 않은 창은 언어를 바꿔도 열려 있고 초점을 가져가지 않는다", async ({ page, server }) => {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     window.grid = await createGrid(document.body, { rows: [{ key: "a", name: "하나" }], columns: [{ key: "name", title: "이름" }], settings: {}, panel: { items: ["detail"] } });
     window.grid.openSettings();

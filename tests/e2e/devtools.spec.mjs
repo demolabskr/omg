@@ -7,7 +7,7 @@ async function open(page, server) {
   await page.locator("html[data-ready]").waitFor();
   const grid = new Grid(page, page.locator("#orders omgr-grid"));
   await grid.settle();
-  return { grid, panel: page.getByRole("region", { name: "omgr 개발 도구" }) };
+  return { grid, panel: page.getByRole("region", { name: "OMG 개발 도구" }) };
 }
 
 const tab = (panel, name) => panel.getByRole("tab", { name }).click();
@@ -19,14 +19,14 @@ const last = (page) => page.evaluate(() => window.tools.log().at(-1)?.seq ?? 0);
 async function make(page, server, options, tools = {}) {
   await open(page, server);
   await page.evaluate(async ([source, given]) => {
-    const [{ createGrid }, { attachDevtools }] = await Promise.all([import("omgr"), import("omgr/devtools")]);
+    const [{ createGrid }, { attachDevtools }] = await Promise.all([import("omg"), import("omg/devtools")]);
     window.tools.detach();
     window.grid.destroy();
     window.itemsGrid.destroy();
     window.grid = await createGrid(document.querySelector("#orders"), new Function(`return (${source})()`)());
     window.tools = attachDevtools(window.grid, given);
   }, [String(options), tools]);
-  return { grid: new Grid(page, page.locator("#orders omgr-grid")), panel: page.getByRole("region", { name: "omgr 개발 도구" }) };
+  return { grid: new Grid(page, page.locator("#orders omgr-grid")), panel: page.getByRole("region", { name: "OMG 개발 도구" }) };
 }
 
 // 과정을 남기면 시험 도구가 요소에 표시를 붙인다. 흔적이 없는지 보는 시험과 섞이지 않게 끈다.
@@ -61,7 +61,7 @@ test("호출, 이벤트, 조회와 렌더링이 일어난 차례와 결과대로
   expect(speed.full.count).toBe(drawn);
   expect(speed.query.rows).toBe(10);
   await expect(panel.getByRole("row", { name: /^렌더링\(전체\)/ }).first()).toBeVisible();
-  await expect(panel.getByRole("row", { name: /^omgr 핵심/ })).toContainText("MB");
+  await expect(panel.getByRole("row", { name: /^OMG 핵심/ })).toContainText("MB");
   // 표가 그린 행 수와 같다.
   await tab(panel, "상태");
   expect(await page.evaluate(() => window.tools.snapshot(window.grid).rows.drawn)).toBe(await grid.rows.count());
@@ -94,12 +94,12 @@ test("잘못된 옵션을 두 언어로 확인하면 코드가 같고 문구는 
   await expect(row).toContainText("An option or argument has an invalid value.");
   await expect(panel.getByRole("row").filter({ hasText: "searchDelay" })).toContainText("지금 설정에서는 효과가 없습니다.");
   await panel.getByRole("combobox", { name: "언어" }).selectOption("en");
-  const english = page.getByRole("region", { name: "omgr DevTools" });
+  const english = page.getByRole("region", { name: "OMG DevTools" });
   await expect(english.getByRole("row").filter({ hasText: "searchDelay" })).toContainText("It has no effect with the current options.");
   await expect(english.getByRole("row").filter({ hasText: "searchDelay" })).toContainText("OPTION_NO_EFFECT");
   const found = await page.evaluate(async () => {
-    const { checkOptions, explainError } = await import("omgr/devtools");
-    const { createGrid } = await import("omgr");
+    const { checkOptions, explainError } = await import("omg/devtools");
+    const { createGrid } = await import("omg");
     const options = { rows: [], columns: [{ key: "a", title: 3 }] };
     const thrown = await createGrid(document.body, options).catch((error) => error);
     return ["ko", "en"].map((locale) => [checkOptions(options, { locale })[0], explainError(thrown, locale)]);
@@ -142,7 +142,7 @@ test("기록과 내려받은 파일에 셀 값, 검색어, 조건의 값과 행 
   const download = page.waitForEvent("download");
   await panel.getByRole("button", { name: "JSON 내려받기" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toBe("omgr-devtools.json");
+  expect(file.suggestedFilename()).toBe("omg-devtools.json");
   const text = readFileSync(await file.path(), "utf8");
   const report = JSON.parse(text);
   expect(report.format).toBe("omgr-devtools/1");
@@ -175,7 +175,7 @@ test("운영 모드에서는 자세한 기록이 꺼져 있고 켜야 모은다"
   expect(await page.evaluate(() => window.tools.log().length)).toBeGreaterThan(0);
   // 적지 않으면 운영 모드에서 화면도 띄우지 않는다.
   await page.evaluate(async () => {
-    const { attachDevtools } = await import("omgr/devtools");
+    const { attachDevtools } = await import("omg/devtools");
     window.tools.detach();
     window.tools = attachDevtools(window.grid, { mode: "production" });
   });
@@ -201,7 +201,7 @@ test("떼면 훅, 화면과 여백이 남지 않고 다시 붙여도 한 번만 
 
   // 두 번 붙이면 나중 것이 넘겨받는다.
   await page.evaluate(async () => {
-    const { attachDevtools } = await import("omgr/devtools");
+    const { attachDevtools } = await import("omg/devtools");
     window.first = attachDevtools(window.grid);
     window.tools = attachDevtools(window.grid, { panel: false });
     window.grid.getState();

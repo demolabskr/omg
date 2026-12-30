@@ -25,9 +25,9 @@ function run(command, args, { quiet = false, ...options } = {}) {
 try {
   if (!existsSync(join(e2e, "node_modules"))) throw new Error("먼저 tests/e2e에서 npm ci와 npx playwright install chromium을 실행하세요.");
   if (!existsSync(join(root, "dist", "index.js"))) throw new Error("먼저 npm run build를 실행하세요.");
-  await run(cargo, ["build", "-p", "omgr-example-orders", "--locked"]);
+  await run(cargo, ["build", "-p", "omg-example-orders", "--locked"]);
   const { target_directory: target } = JSON.parse(await run(cargo, ["metadata", "--format-version", "1", "--no-deps", "--locked"], { quiet: true }));
-  const server = join(target, "debug", windows ? "omgr-example-orders.exe" : "omgr-example-orders");
+  const server = join(target, "debug", windows ? "omg-example-orders.exe" : "omg-example-orders");
   const update = process.argv.includes("--update") ? ["--update-snapshots"] : [];
   await run(windows ? "npx.cmd" : "npx", ["playwright", "test", "-c", join(root, "tests", "visual", "playwright.config.mjs"), ...update], { cwd: e2e, env: { ...process.env, OMGR_SERVER: server } });
 } catch (error) {

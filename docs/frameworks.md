@@ -6,17 +6,17 @@ React, Vue, Svelte와 Angular에서 쓰는 방법이다. 네 라이브러리는 
 
 | 가져오는 곳 | 필요한 판 |
 |---|---|
-| `omgr/react` | React 18 이상 |
-| `omgr/vue` | Vue 3.3 이상 |
-| `omgr/svelte` | Svelte 5 이상 |
-| `omgr/angular` | Angular 20 이상 |
+| `omg/react` | React 18 이상 |
+| `omg/vue` | Vue 3.3 이상 |
+| `omg/svelte` | Svelte 5 이상 |
+| `omg/angular` | Angular 20 이상 |
 
-어디에서나 꾸밈은 `import "omgr/omgr.css"`로 한 번 불러온다.
+어디에서나 꾸밈은 `import "omg/omgr.css"`로 한 번 불러온다.
 
 ## React
 
 ```jsx
-import { OmgrGrid } from "omgr/react";
+import { OmgrGrid } from "omg/react";
 <OmgrGrid rowKey="key" rows={rows} columns={[{ key: "owner", title: "담당", cell: { component: Owner } }]} onSelect={…} ref={grid} />
 ```
 
@@ -32,14 +32,14 @@ import { OmgrGrid } from "omgr/react";
 
 ```svelte
 <script>
-  import { OmgrGrid } from "omgr/svelte";
+  import { OmgrGrid } from "omg/svelte";
   let grid = $state(null);
 </script>
 <OmgrGrid bind:grid label="주문" {rows} rowKey="id" {columns} onSelect={({ count }) => (picked = count)} />
 ```
 
 ```ts
-import { injectGrid } from "omgr/angular";
+import { injectGrid } from "omg/angular";
 
 export class Orders {
   readonly host = viewChild<ElementRef<HTMLElement>>("host");

@@ -40,7 +40,7 @@ for (const name of pages) {
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => window.tellRefused(`${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}:${event.lineNumber}`)));
     await page.route((url) => url.origin === server && /\/[\w-]+\.js$/.test(url.pathname) && !url.pathname.startsWith("/dist/"), async (route) => {
       const response = await route.fetch();
-      const text = (await response.text()).replace(/(from\s*|import\(\s*)"(omgr[\w/]*)"/g, (whole, before, path) => (imports[path] ? `${before}"${imports[path]}"` : whole));
+      const text = (await response.text()).replace(/(from\s*|import\(\s*)"(omg[\w/]*)"/g, (whole, before, path) => (imports[path] ? `${before}"${imports[path]}"` : whole));
       await route.fulfill({ response, headers: { ...response.headers(), ...headers }, body: text });
     });
     await page.route((url) => url.origin === server && url.pathname === `/${name}`, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", headers, body: html }));

@@ -1,6 +1,6 @@
 // 계층형 표. 위는 브라우저 처리로 세 가지 자료 모양을, 아래는 펼칠 때 서버에서 받는 방식을 보인다.
 // 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 
 /** 화면에 있는 표 */

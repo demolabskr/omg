@@ -4,7 +4,7 @@ import { expect, test } from "./fixtures.mjs";
 async function make(page, server, options = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async (given) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.innerHTML = '<main id="own" style="max-width:none;padding:12px"></main>';
     const columns = Array.from({ length: 14 }, (_, at) => ({ key: `c${at}`, title: `항목 ${at}`, width: 130, type: at % 3 === 1 ? "number" : "text", pin: at === 0 ? "left" : at === 13 ? "right" : undefined, editable: true }));
     const rows = Array.from({ length: 60 }, (_, row) => Object.fromEntries([["id", `r${row}`], ...columns.map(({ key }, at) => [key, at % 3 === 1 ? row * 1000 + at : `가상 ${row}-${at}`])]));
@@ -104,7 +104,7 @@ test("언어를 바꾸면 방향이 바뀌고 앱이 준 방향으로 돌아온�
   expect(await seen()).toEqual([null, "ltr"]);
   await cell(own, "r1", "1001").click();
   await page.evaluate(async () => {
-    const { registerLocale } = await import("omgr");
+    const { registerLocale } = await import("omg");
     registerLocale("ar", { extends: "en", messages: { settings: "إعدادات الجدول" } });
     grid.setLocale("ar");
   });

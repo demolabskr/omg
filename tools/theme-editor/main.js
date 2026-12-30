@@ -1,7 +1,7 @@
 // 테마 편집 도구의 화면. 편집 중인 자료 하나(doc)를 바꾸면 입력, 명암비와 미리보기를 모두 다시 맞춘다.
 import { h, setText } from "/js/dom.js";
 import { DENSITIES, themeDensity, THEMES } from "/js/themes.js";
-import { registerTheme } from "omgr";
+import { registerTheme } from "omg";
 import { CATALOG, FAMILIES, LABELS, SIDE_NAMES } from "./catalog.js";
 import { ExportDialog } from "./export.js";
 import { Field, readColor } from "./fields.js";
@@ -175,7 +175,7 @@ function show(next, renew) {
 
 function showUnsaved() {
   const sides = unsaved();
-  document.title = `${sides.length > 0 ? "● " : ""}${stem(doc)} - omgr 테마 편집`;
+  document.title = `${sides.length > 0 ? "● " : ""}${stem(doc)} - OMG 테마 편집`;
   say(sides.length > 0 ? `저장하지 않은 변경: ${sides.map((side) => SIDE_NAMES[side]).join(", ")}` : "");
 }
 

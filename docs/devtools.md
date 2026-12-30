@@ -5,7 +5,7 @@
 표가 무엇을 조회했고 어디에서 막혔는지 본다. 개발하는 동안에만 붙인다.
 
 ```js
-import { attachDevtools } from "omgr/devtools";
+import { attachDevtools } from "omg/devtools";
 
 const tools = attachDevtools(grid);
 ```

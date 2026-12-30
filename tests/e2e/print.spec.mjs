@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.mjs";
 
 /** 표를 만들고 인쇄 창 대신 받은 문서를 `window.printed`에 쌓는다. */
 const create = (page, server, given) => page.goto(`${server}/two.html`).then(() => page.evaluate(async ({ count = 1250, kinds = 17, printing = {}, columns, long = [], ...rest }) => {
-  const { createGrid } = await import("omgr");
+  const { createGrid } = await import("omg");
   const box = document.createElement("div");
   box.id = "box";
   box.style.width = "1000px";
@@ -263,7 +263,7 @@ test("인라인 스타일과 신뢰하지 않은 글자를 막은 화면에서�
 
 /** 서버 처리 표를 만든다. `given`은 `(rows) => printing`의 글자다. */
 const served = (page, server, given) => page.goto(`${server}/two.html`).then(() => page.evaluate(async (source) => {
-  const { createGrid } = await import("omgr");
+  const { createGrid } = await import("omg");
   const box = document.createElement("div");
   document.body.replaceChildren(box);
   const rows = Array.from({ length: 45 }, (_, at) => ({ id: `k${at + 1}`, item: `품목 ${at + 1}`, memo: `메모 ${at + 1}` }));

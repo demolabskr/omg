@@ -12,7 +12,7 @@ const BLUE = "#257de0";
 async function make(page, server, grid = "{}", chart = "{}", { pivot = false } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([given, asked, orders, columns, isPivot]) => {
-    const [omgr, { createChart }, engine, { createApi }] = await Promise.all([import("omgr"), import("/dist/charts.js"), import("/frameworks/echarts.js"), import("/api.js")]);
+    const [omgr, { createChart }, engine, { createApi }] = await Promise.all([import("omg"), import("/dist/charts.js"), import("/frameworks/echarts.js"), import("/api.js")]);
     document.body.innerHTML = '<main id="own"></main><div id="apart"></div>';
     Object.assign(document.querySelector("#own").style, { width: "1100px", maxWidth: "none", margin: 0 });
     Object.assign(window, { told: [], asks: [], omgr, createChart, engine, api: createApi });

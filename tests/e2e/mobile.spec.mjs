@@ -10,7 +10,7 @@ const ROWS = `Array.from({ length: 200 }, (_, at) => ({ id: "r" + (at + 1), code
 async function make(page, server, options = "{}") {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([given, columns, rows]) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.innerHTML = '<main id="own" style="margin:0;padding:0;max-width:none"></main>';
     const read = (text) => new Function(`return (${text})`)();
     window.told = [];
@@ -142,7 +142,7 @@ test("마우스를 쓰는 화면에서는 단추로 카드와 표를 바꾸고 �
 test("카드로 바뀔 때 초점이 있던 셀이 접힌 항목이면 그 카드를 펼친다", async ({ page, server }) => {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="own" style="width:900px;max-width:none"></main>';
     const names = [..."abcdefgh"];
     window.grid = await createGrid(document.querySelector("#own"), { rowKey: "id", selection: "cells", cards: { below: 600, fields: 2 }, rows: ["1", "2"].map((id) => ({ id, ...Object.fromEntries(names.map((name) => [name, name + id])) })), columns: names.map((key) => ({ key, title: key })) });

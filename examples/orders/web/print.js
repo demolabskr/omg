@@ -1,5 +1,5 @@
 // 인쇄 예제. 하나는 서버가, 하나는 브라우저가 자료를 처리한다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columns, filters } from "./orders.js";
 

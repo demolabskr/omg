@@ -12,7 +12,7 @@ const fits = (check, value) => (check(value) ? [] : check.errors.map(({ dataPath
 async function make(page, server, extra = "", { total = 245, status = "ready" } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([extra, total]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const box = document.body.appendChild(document.createElement("div"));
     Object.assign(window, { asked: [], failures: [], newest: total });

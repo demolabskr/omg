@@ -52,7 +52,7 @@ async function make(page, server, source, columns = ["a", "b", "c"]) {
   await page.goto(`${server}/formulas.html`);
   await page.waitForFunction(() => window.grid && window.remote);
   await page.evaluate(async (text) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.grid.destroy();
     window.remote.destroy();
     Object.assign(window, { saves: [], events: [], errors: [] });

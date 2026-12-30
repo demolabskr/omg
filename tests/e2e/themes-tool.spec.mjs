@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test as base } from "./fixtures.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "scripts", "themes.mjs");
-const FRESH = `<!doctype html><html lang="ko"><link rel="stylesheet" href="/dist/omgr.css"><script type="importmap">{ "imports": { "omgr": "/dist/index.js" } }</script><body></body></html>`;
+const FRESH = `<!doctype html><html lang="ko"><link rel="stylesheet" href="/dist/omgr.css"><script type="importmap">{ "imports": { "omg": "/dist/index.js" } }</script><body></body></html>`;
 
 const test = base.extend({
   tool: [
@@ -61,7 +61,7 @@ async function apply(context, tool, { css = "", configs = [], tables }) {
   await page.goto(`${tool}fresh.html`);
   if (css) await page.addStyleTag({ content: css });
   const result = await page.evaluate(async ({ configs, tables }) => {
-    const { createGrid, registerTheme } = await import("omgr");
+    const { createGrid, registerTheme } = await import("omg");
     for (const { name, ...definition } of configs) registerTheme(name, definition);
     const looks = [];
     for (const { theme, className } of tables) {

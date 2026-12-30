@@ -1,6 +1,6 @@
 [package]
 name = "omgr-core"
-description = "omgr 목록의 조회 조건, 선택과 내보내기 상태. 브라우저 없이 동작한다."
+description = "OMG 목록의 조회 조건, 선택과 내보내기 상태. 브라우저 없이 동작한다."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

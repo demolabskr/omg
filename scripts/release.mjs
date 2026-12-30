@@ -1,5 +1,5 @@
 // 릴리스에 붙일 묶음을 만든다. 받는 쪽은 Rust와 esbuild 없이 설치하거나 dist만 꺼내 쓴다.
-//   npm run release             release/omgr-<버전>.tgz와 .sha256. 버전과 같은 태그의 커밋에서만 만든다.
+//   npm run release             release/omg-<버전>.tgz와 .sha256. 버전과 같은 태그의 커밋에서만 만든다.
 //   npm run release -- --try    태그와 고친 파일을 보지 않고 만들어 본다. 올리지 않는다.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";

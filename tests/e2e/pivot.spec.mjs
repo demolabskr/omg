@@ -11,7 +11,7 @@ async function open(page, server, query = "small") {
 async function make(page, server, options) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async (text) => {
-    const [{ createPivot }, { fields, pivot }, { SMALL, sales }, { createApi }] = await Promise.all([import("omgr"), import("/pivot-fields.js"), import("/sales.js"), import("/api.js")]);
+    const [{ createPivot }, { fields, pivot }, { SMALL, sales }, { createApi }] = await Promise.all([import("omg"), import("/pivot-fields.js"), import("/sales.js"), import("/api.js")]);
     document.body.innerHTML = '<main id="own"></main>';
     Object.assign(window, { told: [] });
     const options = new Function("fields", "pivot", "SMALL", "sales", "api", `return (${text})`)(fields, pivot, SMALL, sales, createApi);

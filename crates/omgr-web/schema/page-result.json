@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/demolabskr/omgr/schema/page-result.json",
+  "$id": "https://github.com/demolabskr/omg/schema/page-result.json",
   "title": "PageResult",
   "description": "loadPage와 fromRest가 받는 답. 쪽 번호로 답하는 page, paging: \"cursor\"의 cursor와 보관한 행을 그대로 쓰라는 unchanged 가운데 하나다.",
   "anyOf": [

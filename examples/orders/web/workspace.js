@@ -1,6 +1,6 @@
 // 화면 구성, 툴바, 옆 패널, 보기, 우클릭 메뉴와 단축키를 한 화면에서 바꿔 본다. 모든 자료는 가상이다.
 // 구성과 테마는 표를 그대로 두고 바꾸고, 조작 방식은 표를 새로 만든다.
-import { createGrid, setLoadingStyle, showLoading } from "omgr";
+import { createGrid, setLoadingStyle, showLoading } from "omg";
 import { createApi } from "./api.js";
 import { columnGroups, columns, filters } from "./orders.js";
 import { SAMPLES } from "./spinners.js";

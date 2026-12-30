@@ -4,11 +4,11 @@ members = ["crates/omgr-query", "crates/omgr-core", "crates/omgr-web", "crates/o
 default-members = ["crates/omgr-query", "crates/omgr-core", "crates/omgr-web", "crates/omgr-file", "crates/omgr-file-web", "crates/omgr-formula", "crates/omgr-formula-web"]
 
 [workspace.package]
-version = "0.22.0"
+version = "0.22.1"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"
-repository = "https://github.com/demolabskr/omgr"
+repository = "https://github.com/demolabskr/omg"
 publish = false
 
 [workspace.dependencies]

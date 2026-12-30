@@ -41,7 +41,7 @@ const MODULES = ["omgr_web", "omgr_file_web", "omgr_formula_web"];
 const places = [...new Set(metadata.packages.filter((item) => item.source?.startsWith("registry+")).map((item) => dirname(dirname(item.manifest_path))))].map((at) => [at, "/cargo"]);
 const given = process.env.CARGO_ENCODED_RUSTFLAGS?.split("\x1f") ?? process.env.RUSTFLAGS?.split(" ") ?? [];
 const flags = [...given, ...[...places, [root, "/omgr"], [target, "/target"]].map(([from, to]) => `--remap-path-prefix=${from}=${to}`)].filter(Boolean);
-cargo(["build", ...[...MODULES, ...(examples ? ["omgr_example_filter"] : [])].flatMap((name) => ["-p", name.replaceAll("_", "-")]), "--target", "wasm32-unknown-unknown", "--release", "--locked"], { env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") } });
+cargo(["build", ...[...MODULES, ...(examples ? ["omg_example_filter"] : [])].flatMap((name) => ["-p", name.replaceAll("_", "-")]), "--target", "wasm32-unknown-unknown", "--release", "--locked"], { env: { ...process.env, CARGO_ENCODED_RUSTFLAGS: flags.join("\x1f") } });
 
 // 빌드가 끝난 뒤에만 dist를 바꿔 실패한 빌드가 기존 결과를 망가뜨리지 않게 한다.
 const next = join(root, "dist.next");
@@ -54,7 +54,7 @@ const bind = (name, at) => execFileSync(
   { stdio: "inherit" },
 );
 for (const name of MODULES) bind(name, join(next, "wasm"));
-if (examples) bind("omgr_example_filter", join(root, "examples", "filter-plugin", "pkg"));
+if (examples) bind("omg_example_filter", join(root, "examples", "filter-plugin", "pkg"));
 
 const js = join(root, "crates", "omgr-web", "js");
 /** 앱이 부르는 파일. 함께 쓰는 부분은 나눠 두므로 여러 개를 불러도 한 번만 받는다. */

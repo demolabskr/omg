@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures.mjs";
 
 /** `source`는 `{ createGrid, rows, box }`를 받아 `window.grid` 등을 만드는 함수의 글자다. */
 const open = (page, server, make, given = {}) => page.goto(`${server}/two.html`).then(() => page.evaluate(async ({ make, given }) => {
-  const omgr = await import("omgr");
+  const omgr = await import("omg");
   document.body.replaceChildren();
   window.printed = [];
   window.omgr = omgr;

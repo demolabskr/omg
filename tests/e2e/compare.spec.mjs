@@ -11,7 +11,7 @@ const ORDERS = `[
 async function make(page, server, options = "{}") {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, orders]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     window.errors = [];
     addEventListener("error", (event) => errors.push(event.message));

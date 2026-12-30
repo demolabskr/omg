@@ -1,5 +1,5 @@
 // 계산 열, 셀에 적는 식, 수동 계산, 식의 권한과 서버 처리 표의 수식을 서버 없이 본다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 
 const ITEMS = ["볼펜", "공책", "지우개", "파일첩", "색연필", "가위", "풀", "메모지"];
 const WON = { style: "currency", currency: "KRW" };

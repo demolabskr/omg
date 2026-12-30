@@ -8,7 +8,7 @@ test.use({ contextOptions: { reducedMotion: "no-preference" } });
 async function blank(page, server) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid, createSplit, renderWith } = await import("omgr");
+    const { createGrid, createSplit, renderWith } = await import("omg");
     Object.assign(window, { createGrid, createSplit, renderWith });
     document.body.replaceChildren();
     window.sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));

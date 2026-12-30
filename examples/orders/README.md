@@ -10,7 +10,7 @@
 
 ```sh
 npm install
-./cargo.sh run -p omgr-example-orders -- --port 4173
+./cargo.sh run -p omg-example-orders -- --port 4173
 ```
 
 - `http://127.0.0.1:4173/`: 주문 목록과 상세 화면. 오른쪽 위에서 가상 사용자를 바꿔 권한 차이를 본다.

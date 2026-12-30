@@ -1,6 +1,6 @@
 [package]
 name = "omgr-query"
-description = "omgr의 검색, 조건과 정렬 규칙. 브라우저와 서버가 함께 쓴다."
+description = "OMG의 검색, 조건과 정렬 규칙. 브라우저와 서버가 함께 쓴다."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

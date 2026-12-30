@@ -10,7 +10,7 @@ import { promisify } from "node:util";
 import { expect, test as base } from "@playwright/test";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const { exports: entries } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const { exports: entries, version } = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
 const windows = process.platform === "win32";
 const call = promisify(execFile);
 /** Windows의 npm은 배치 파일이라 셸을 거친다. 인수는 모두 이 파일이 만든 경로와 글자다. */
@@ -46,7 +46,7 @@ const test = base.extend({
 });
 
 test("공개한 모든 경로의 파일이 패키지에 들고 시험과 예제는 들지 않는다", async ({ app }) => {
-  const at = join(app, "node_modules", "omgr");
+  const at = join(app, "node_modules", "omg");
   const files = Object.values(entries).flatMap((entry) => (typeof entry === "string" ? [entry] : Object.values(entry)));
   expect(files.filter((file) => !existsSync(join(at, file)))).toEqual([]);
   expect(["crates", "examples", "tests", "dist/test"].filter((name) => existsSync(join(at, name)))).toEqual([]);
@@ -61,9 +61,21 @@ test("공개한 모든 경로의 파일이 패키지에 들고 시험과 예제�
   expect(having(/\/(?:Users|home|Volumes|private\/(?:tmp|var))\/|[A-Z]:\\\\?Users|index\.crates\.io-/)).toEqual([]);
   expect(having(/\beval\s*\(|\bFunction\s*\(/, ".js")).toEqual([]);
   // 서버에서 그리는 앱은 브라우저가 없는 곳에서도 모듈을 읽는다.
-  await writeFile(join(app, "read.js"), 'const read = await Promise.all(["omgr", "omgr/charts", "omgr/devtools"].map((name) => import(name)));\nconsole.log(read.map((item) => ["createGrid", "createChart", "attachDevtools"].filter((name) => name in item).join()).join(" "));\n');
+  await writeFile(join(app, "read.js"), 'const read = await Promise.all(["omg", "omg/charts", "omg/devtools"].map((name) => import(name)));\nconsole.log(read.map((item) => ["createGrid", "createChart", "attachDevtools"].filter((name) => name in item).join()).join(" "));\n');
   const { stdout } = await call(process.execPath, ["read.js"], { cwd: app });
   expect(stdout.trim()).toBe("createGrid createChart attachDevtools");
+});
+
+test("의존성 이름을 omgr로 두면 전에 쓰던 경로로 가져온다", async ({ app }) => {
+  const old = join(dirname(app), "old");
+  await mkdir(old);
+  const [file] = (await readdir(dirname(app))).filter((name) => name.endsWith(".tgz"));
+  expect(file).toBe(`omg-${version}.tgz`);
+  await writeFile(join(old, "package.json"), JSON.stringify({ name: "old", private: true, type: "module", dependencies: { omgr: `file:../${file}` } }));
+  await npm(["install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", "--legacy-peer-deps"], old);
+  await writeFile(join(old, "read.js"), 'const { createGrid } = await import("omgr");\nawait import("omgr/charts");\nconsole.log(`${typeof createGrid} ${import.meta.resolve("omgr/omgr.css").endsWith("/dist/omgr.css")}`);\n');
+  const { stdout } = await call(process.execPath, ["read.js"], { cwd: old });
+  expect(stdout.trim()).toBe("function true");
 });
 
 test("설치한 앱에서 모든 경로의 타입을 읽는다", async ({ app }) => {
@@ -75,9 +87,9 @@ test("설치한 앱에서 모든 경로의 타입을 읽는다", async ({ app })
       await symlink(join(root, "examples", example, "node_modules", name), join(modules, name), windows ? "junction" : "dir");
     }
   }
-  const names = Object.keys(entries).filter((name) => !/\.(css|json)$/.test(name)).map((name) => name.replace(".", "omgr"));
+  const names = Object.keys(entries).filter((name) => !/\.(css|json)$/.test(name)).map((name) => name.replace(".", "omg"));
   await writeFile(join(app, "app.ts"), `${names.map((name, index) => `import * as m${index} from "${name}";`).join("\n")}
-import { createGrid, type GridOptions } from "omgr";
+import { createGrid, type GridOptions } from "omg";
 const options: GridOptions<{ id: string }> = { rowKey: "id", rows: [{ id: "1" }], columns: [{ key: "id", title: "번호" }] };
 export const grid = createGrid(document.body, options);
 // @ts-expect-error 열에는 제목이 있어야 한다. 타입이 any로 풀렸으면 이 줄이 걸린다.
@@ -97,15 +109,15 @@ export const used = [${names.map((_, index) => `m${index}`).join(", ")}];
 test("설치한 패키지만으로 표, 파일 작업자, 수식과 모양을 불러온다", async ({ page, app, site }) => {
   const missing = [];
   page.on("response", (response) => { if (!response.ok() && !response.url().endsWith("/favicon.ico")) missing.push(response.url()); });
-  const at = (name) => `/node_modules/omgr/${entries[name].default}`;
+  const at = (name) => `/node_modules/omg/${entries[name].default}`;
   await writeFile(join(app, "index.html"), `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>앱</title>
-<link rel="stylesheet" href="/node_modules/omgr/${entries["./omgr.css"]}">
-<script type="importmap">${JSON.stringify({ imports: { omgr: at("."), "omgr/charts": at("./charts"), "omgr/devtools": at("./devtools") } })}</script>
+<link rel="stylesheet" href="/node_modules/omg/${entries["./omgr.css"]}">
+<script type="importmap">${JSON.stringify({ imports: { omg: at("."), "omg/charts": at("./charts"), "omg/devtools": at("./devtools") } })}</script>
 <main id="box"></main>
 <script type="module">
-  import { createGrid } from "omgr";
-  import "omgr/charts";
-  import "omgr/devtools";
+  import { createGrid } from "omg";
+  import "omg/charts";
+  import "omg/devtools";
   window.grid = await createGrid(document.querySelector("#box"), {
     rows: [{ id: "1", qty: 2 }, { id: "2", qty: 3 }], rowKey: "id", label: "주문",
     columns: [{ key: "id", title: "번호" }, { key: "qty", title: "수량", type: "number" }, { key: "twice", title: "두 배", type: "number", formula: "=[수량]*2" }],

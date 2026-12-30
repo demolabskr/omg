@@ -1,4 +1,4 @@
-// 선택 모듈 omgr/devtools. 표의 호출, 이벤트와 시간을 모으고 상태와 경고를 보인다. 기본 진입점은 이 모듈을 읽지 않는다.
+// 선택 모듈 omg/devtools. 표의 호출, 이벤트와 시간을 모으고 상태와 경고를 보인다. 기본 진입점은 이 모듈을 읽지 않는다.
 
 import { OmgrError } from "./core.js";
 import { inspect, inspectGrid } from "./devtools-checks.js";
@@ -249,7 +249,7 @@ class Devtools {
       format: FORMAT, version: VERSION, mode: this.mode, recording: this.#recording, madeAt: new Date().toISOString(), browser: navigator.userAgent, memory: { ...this.#memory },
       grids, errors: errors.map((item) => ({ ...item, text: Object.fromEntries(LOCALES.map((locale) => [locale, codeText(item.code, locale)])) })), speed, log: this.log(),
     };
-    if (save) saveBlob(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }), "omgr-devtools.json");
+    if (save) saveBlob(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }), "omg-devtools.json");
     return result;
   }
 

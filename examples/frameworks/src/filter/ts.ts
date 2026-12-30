@@ -1,5 +1,5 @@
 // TypeScript로 만든 같은 필터
-import { definePlugin } from "omgr";
+import { definePlugin } from "omg";
 
 interface Box { code: string }
 

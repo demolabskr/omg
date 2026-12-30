@@ -83,7 +83,7 @@ const STATES = {
   pivot: {
     after: async (page, theme) => {
       await page.evaluate(async ({ theme, rows }) => {
-        const { createPivot } = await import("omgr");
+        const { createPivot } = await import("omg");
         window.grid.destroy();
         window.pivot = await createPivot(document.querySelector("#box"), {
           theme, rows, rowKey: "key", label: "주문", height: 430, panel: "open",
@@ -116,7 +116,7 @@ const STATES = {
   linked: {
     after: async (page) => {
       await page.evaluate(async () => {
-        const { createGrid, linkGrids } = await import("omgr");
+        const { createGrid, linkGrids } = await import("omg");
         const at = document.createElement("div");
         const child = await createGrid(at, { rows: [], columns: [{ key: "of", title: "주문" }], parent: { column: "of" } });
         document.body.append(at);
@@ -159,7 +159,7 @@ for (const theme of ["omgr-light", "omgr-dark"]) {
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto(`${server}/two.html`);
     await page.evaluate(async ({ theme, rows }) => {
-      const { createGrid } = await import("omgr");
+      const { createGrid } = await import("omg");
       document.body.innerHTML = '<div id="box"></div>';
       window.grid = await createGrid(document.querySelector("#box"), {
         theme, rows, rowKey: "key", label: "주문", editing: { when: "manual", sheet: true },
@@ -182,7 +182,7 @@ for (const theme of THEMES) for (const width of theme === "omgr-light" ? WIDTHS 
     await page.goto(`${server}/two.html`);
     await page.evaluate(async ({ theme, rows, options }) => {
       const { pin, long, pending, edit, jobs, treed, grouped, calc, ...rest } = options;
-      const { createGrid } = await import("omgr");
+      const { createGrid } = await import("omg");
       document.body.innerHTML = '<div id="box"></div>';
       document.body.style.background = theme.includes("dark") ? "#171b1f" : "#ffffff";
       document.querySelector("#box").style.padding = "16px";
@@ -226,7 +226,7 @@ test("강제 색의 정렬 머리글", async ({ page, server }) => {
   await page.setViewportSize({ width: 820, height: 200 });
   await page.goto(`${server}/two.html`);
   await page.evaluate(async (given) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<div id="box" style="padding:16px"></div>';
     window.grid = await createGrid(document.querySelector("#box"), {
       rowKey: "key", rows: given.slice(0, 3), columns: [{ key: "code", title: "주문 코드" }, { key: "item", title: "품목" }, { key: "amount", title: "금액", type: "number" }],

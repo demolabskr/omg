@@ -4,7 +4,7 @@ import { expect, Grid, test } from "./fixtures.mjs";
 async function make(page, server, source, given = null) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, given]) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.innerHTML = '<main id="one"></main><main id="two"></main>';
     const boxes = [...document.querySelectorAll("main")];
     for (const box of boxes) Object.assign(box.style, { width: "1000px", maxWidth: "none", margin: 0, padding: 0 });

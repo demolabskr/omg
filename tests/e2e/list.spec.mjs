@@ -256,7 +256,7 @@ test("권한을 잃으면 화면을 비우고 늦은 응답과 저장소에 값�
 test("표시 언어가 달라도 오류 코드는 같다", async ({ page, server, demo }) => {
   await open(page, server);
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const seen = [];
     for (const locale of ["ko", "en"]) {
       const container = document.body.appendChild(document.createElement("div"));
@@ -315,7 +315,7 @@ test("두 표를 따로 해제하고 다시 연결한다", async ({ page, server
 test("연결 함수만 바꿔 다른 자료를 표시하고 HTML을 실행하지 않는다", async ({ page, server, demo }) => {
   await open(page, server);
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const container = document.body.appendChild(document.createElement("div"));
     const grid = await createGrid(container, {
       columns: [{ key: "name", title: "이름" }],
@@ -343,7 +343,7 @@ test("좁은 화면에서도 페이지가 가로로 넘치지 않는다", async 
 test("조회 오류는 서버가 준 추적 번호를, 잘못된 응답은 처음 틀린 자리를 알린다", async ({ page, server, demo }) => {
   await open(page, server);
   const told = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const busy = (more) => { throw Object.assign(new Error(), { code: "SERVER_BUSY", ...more }); };
     const good = { rows: [{ key: "a" }, { key: "b" }], total: 2, page: 1, pageSize: 30, resultId: "r" };
     const answers = [() => busy({ requestId: "test-incident-42" }), () => busy({}), () => ({ ...good, rows: {} }), () => ({ ...good, rows: [{ key: "a" }, null] }), () => ({ ...good, resultId: undefined }), () => null];
@@ -384,7 +384,7 @@ test("상세에서 돌아오면 열었던 셀에 초점이 간다", async ({ pag
 test("돌아갈 행이 없으면 첫 셀로 가고, 쓰고 있는 입력칸의 초점은 뺏지 않는다", async ({ page, server, demo }) => {
   await open(page, server);
   const places = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<input id="field"><div id="own"></div>';
     const base = { rowKey: "key", rows: ["a", "b", "c"].map((key) => ({ key, name: key })), columns: [{ key: "key", title: "키" }, { key: "name", title: "이름" }] };
     let state;

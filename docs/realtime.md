@@ -7,7 +7,7 @@
 ## 연결
 
 ```js
-import { followSocket, followEvents, followStream } from "omgr";
+import { followSocket, followEvents, followStream } from "omg";
 
 const link = followSocket(grid, "wss://example.test/live", { resume: true });
 ```

@@ -19,7 +19,7 @@ const dataRows = (grid) => grid.querySelectorAll("tbody tr[data-key]").length;
 async function timedQuery(grid, trigger) {
   const off = [];
   const done = new Promise((resolve, reject) => {
-    off.push(grid.once("query", resolve), grid.once("error", ({ code }) => reject(new Error(`omgr 오류 ${code}`))));
+    off.push(grid.once("query", resolve), grid.once("error", ({ code }) => reject(new Error(`OMG 오류 ${code}`))));
   });
   try {
     const started = performance.now();

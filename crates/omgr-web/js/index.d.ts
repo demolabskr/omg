@@ -1707,7 +1707,7 @@ export interface GridState extends Query {
   group?: GroupState;
   /** 차트에서 고른 항목의 조건. 사용자가 적은 `condition`과 따로 있고 함께 적용한다. */
   focus?: Condition | null;
-  /** 차트를 붙였을 때의 구성. `omgr/charts`의 `ChartState`다. */
+  /** 차트를 붙였을 때의 구성. `omg/charts`의 `ChartState`다. */
   chart?: Record<string, unknown>;
 }
 
@@ -2861,7 +2861,7 @@ export interface PluginFile {
 export interface Plugin<Settings = any> {
   id: string;
   version: string;
-  /** 쓸 수 있는 omgr의 버전. 예: `^0.12.0` */
+  /** 쓸 수 있는 OMG의 버전. 예: `^0.12.0` */
   omgr?: string;
   /** 함께 있어야 하는 플러그인과 버전 */
   requires?: Record<string, string>;

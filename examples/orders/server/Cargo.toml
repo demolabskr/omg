@@ -1,5 +1,5 @@
 [package]
-name = "omgr-example-orders"
+name = "omg-example-orders"
 description = "가상 주문으로 조회, 상세, 파일 가져오기와 내보내기를 보여 주는 예제 서버"
 version.workspace = true
 edition.workspace = true

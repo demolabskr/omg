@@ -5,7 +5,7 @@ test.beforeEach(async ({ page, server }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.replaceChildren();
     window.omgr = omgr;
     window.make = async (options = {}) => {

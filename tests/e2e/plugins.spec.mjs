@@ -15,7 +15,7 @@ async function make(page, server, make) {
   await page.goto(`${server}/plugins.html`);
   await page.locator("html[data-ready]").waitFor();
   const failure = await page.evaluate(async (source) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     window.omgr = omgr;
     window.grid.destroy();
     window.log = [];
@@ -282,7 +282,7 @@ test("저장을 기다렸다가 옵션을 바꾸고, 그동안 없앤 표에는 
 test("필터 함수가 기대는 바깥의 값이 바뀌면 새로 고침으로 다시 거른다", async ({ page, server, traffic }) => {
   await page.goto(`${server}/plugins.html`);
   const keys = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     let least = 2;
     const at = document.createElement("div");
     document.body.append(at);
@@ -305,7 +305,7 @@ test("필터 함수가 기대는 바깥의 값이 바뀌면 새로 고침으로 
 test("설정을 바꾸는 사이 표를 없애면 앞의 것과 새것을 모두 거둔다", async ({ page, server, traffic }) => {
   await page.goto(`${server}/plugins.html`);
   const log = await page.evaluate(async () => {
-    const { createGrid, definePlugin } = await import("omgr");
+    const { createGrid, definePlugin } = await import("omg");
     const seen = [];
     let go;
     const plugin = definePlugin({ id: "slow", version: "1.0.0", setup: async ({ settings, signal }) => {

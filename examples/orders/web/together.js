@@ -1,5 +1,5 @@
 // 두 사용자가 같은 주문을 함께 보고 고친다. 연결, 잠금과 접속자는 예제 서버가 맡는다. 모든 자료는 가상이다.
-import { createGrid, followEvents, followSocket } from "omgr";
+import { createGrid, followEvents, followSocket } from "omg";
 import { createApi, randomId } from "./api.js";
 import { columns, filters } from "./orders.js";
 

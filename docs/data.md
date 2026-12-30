@@ -55,7 +55,7 @@
 | `pinned`, `pinnedAt` | 고정한 행 가운데 지금도 볼 수 있는 것. [긴 목록과 고정](scrolling.md#고정) |
 | `nodes`, `above`, `matched` | 계층과 묶음의 정보. [계층형 표](tree.md), [행 묶기와 피벗](grouping.md) |
 
-요청과 응답의 JSON Schema(draft-07)가 패키지에 들어 있다. `omgr/schema/page-request.json`과 `omgr/schema/page-result.json`이다. 서버의 시험이나 요청 검사에 쓴다. 요청에는 다음 판에서 속성이 늘 수 있으므로 모르는 속성은 거절하지 않고 건너뛴다.
+요청과 응답의 JSON Schema(draft-07)가 패키지에 들어 있다. `omg/schema/page-request.json`과 `omg/schema/page-result.json`이다. 서버의 시험이나 요청 검사에 쓴다. 요청에는 다음 판에서 속성이 늘 수 있으므로 모르는 속성은 거절하지 않고 건너뛴다.
 
 요청한 쪽이 없어졌으면 서버가 유효한 쪽으로 고쳐 답해도 되고, `total`만 맞게 답하면 표가 마지막 쪽을 한 번 다시 조회한다.
 
@@ -64,7 +64,7 @@
 `paging: "cursor"`는 쪽 번호가 아니라 앞 구간의 답이 준 커서로 다음 구간을 받는다. 기록이나 알림처럼 계속 더해지는 목록을 최신순으로 볼 때 쓴다. 보는 동안 앞에 행이 더해져도 행이 겹치거나 빠지지 않고, 서버는 전체 건수를 세지 않아도 된다.
 
 ```js
-import { createGrid, fromRest } from "omgr";
+import { createGrid, fromRest } from "omg";
 
 await createGrid(document.querySelector("#events"), {
   rowKey: "id",
@@ -90,7 +90,7 @@ await createGrid(document.querySelector("#events"), {
 서버가 검색어, 정렬 하나와 쪽 번호만 받으면 그 밖의 것을 보내는 기능을 끈다. 아래처럼 만들면 `filters`는 언제나 `{}`, `condition`은 `null`, `sort`는 하나까지이고 `pageSize`는 바뀌지 않는다.
 
 ```js
-import { createGrid, fromRest } from "omgr";
+import { createGrid, fromRest } from "omg";
 
 await createGrid(document.querySelector("#orders"), {
   rowKey: "code",

@@ -1,5 +1,5 @@
 // 사용자의 권한을 서버에서 바꾸고 표에는 통지만 한다. 무엇을 가리고 막을지는 서버가 정한다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columnGroups, columns, filters } from "./orders.js";
 

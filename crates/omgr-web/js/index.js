@@ -1,4 +1,4 @@
-// omgr 공개 진입점.
+// OMG 공개 진입점.
 
 import init, * as wasm from "./wasm/omgr_web.js";
 import { codeOf, engineCode, OmgrError } from "./core.js";

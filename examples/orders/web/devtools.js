@@ -1,6 +1,6 @@
 // 개발 도구를 두 표에 붙인다. 자주 하는 실수를 단추로 일으켜 볼 수 있다. 모든 자료는 가상이다.
-import { createGrid, definePlugin } from "omgr";
-import { attachDevtools } from "omgr/devtools";
+import { createGrid, definePlugin } from "omg";
+import { attachDevtools } from "omg/devtools";
 
 const PLACES = ["가상 1팀", "가상 2팀", "가상 3팀"];
 const orders = Array.from({ length: 240 }, (_, at) => ({ id: `or-${at + 1}`, code: `D${2000 + at}`, place: PLACES[at % 3], amount: 12_000 + ((at * 7_310) % 480_000), day: `2026-${String((at % 12) + 1).padStart(2, "0")}-15` }));

@@ -1,12 +1,12 @@
-# omgr
+# OMG
 
-**Oh My Grid for Rust.** 웹에서 쓰는 오픈소스 데이터 그리드다. 배열이나 서버의 자료를 넣으면 검색하고, 정렬하고, 고치고, 엑셀로 주고받는 표가 된다.
+**Oh My Grid.** 웹에서 쓰는 오픈소스 데이터 그리드다. 배열이나 서버의 자료를 넣으면 검색하고, 정렬하고, 고치고, 엑셀로 주고받는 표가 된다.
 
 - **어디에나 붙는다.** 일반 JavaScript로 쓰고 React, Vue, Svelte와 Angular 연결도 들어 있다.
 - **많은 자료도 다룬다.** 계산은 Rust로 만든 WebAssembly가 하고 화면에는 보이는 만큼만 그린다.
 - **필요한 만큼만 켠다.** 열과 자료만 주면 목록이 되고, 편집·파일·차트는 옵션으로 켠다.
 
-> 0.22.0이다. 정식 버전 전이라 다음 판에서 이름과 동작이 바뀔 수 있다. 도입하기 전에 [지원 환경과 제한](docs/support.md)을 확인한다.
+> 0.22.1이다. 정식 버전 전이라 다음 판에서 이름과 동작이 바뀔 수 있다. 도입하기 전에 [지원 환경과 제한](docs/support.md)을 확인한다.
 
 ## 무엇을 할 수 있나
 
@@ -25,27 +25,27 @@
 [rustup](https://rustup.rs)과 Node 22 이상이 필요하다.
 
 ```sh
-git clone https://github.com/demolabskr/omgr.git
-cd omgr
+git clone https://github.com/demolabskr/omg.git
+cd omg
 npm install          # 의존성을 받고 dist에 빌드한다
-./cargo.sh run -p omgr-example-orders -- --port 4173
+./cargo.sh run -p omg-example-orders -- --port 4173
 ```
 
 `http://127.0.0.1:4173/`을 열면 가상 주문 1,250건이 나온다. 편집, 피벗, 차트 같은 화면의 주소는 [예제 설명](examples/orders/README.md)에 있다. Windows에서는 `./cargo.sh` 대신 `cargo`를 쓴다.
 
 ## 내 프로젝트에 넣기
 
-npm 레지스트리에는 올리지 않는다. GitHub 주소로 설치하고 태그나 커밋으로 판을 고정한다. 설치할 때 소스에서 빌드하므로 rustup이 있어야 하고 처음에는 몇 분이 걸린다. [빌드한 묶음](docs/getting-started.md#설치)을 받으면 rustup이 없어도 된다.
+npm 레지스트리에는 올리지 않는다. 레지스트리의 `omg`는 이름만 같은 다른 패키지다. GitHub 주소로 설치하고 태그나 커밋으로 판을 고정한다. 설치할 때 소스에서 빌드하므로 rustup이 있어야 하고 처음에는 몇 분이 걸린다. [빌드한 묶음](docs/getting-started.md#설치)을 받으면 rustup이 없어도 된다.
 
 ```sh
-npm install "git+https://github.com/demolabskr/omgr.git#v0.22.0"
+npm install "git+https://github.com/demolabskr/omg.git#v0.22.1"
 ```
 
 열과 자료를 주면 표가 된다.
 
 ```js
-import { createGrid } from "omgr";
-import "omgr/omgr.css";
+import { createGrid } from "omg";
+import "omg/omgr.css";
 
 await createGrid(document.querySelector("#orders"), {
   rowKey: "code",
@@ -80,13 +80,13 @@ await createGrid(document.querySelector("#stock"), {
 - [안내서 목차](docs/README.md): 기능별 옵션과 동작
 - [프레임워크 연결](docs/frameworks.md): React, Vue, Svelte, Angular
 - [Rust 서버에서 쓰기](docs/rust.md): 같은 검색과 파일 규칙을 서버에서 쓰는 방법
-- [변경 이력](CHANGELOG.md)
+- [변경 이력](CHANGELOG.md): `omgr`에서 옮기는 방법도 여기에 있다
 
 모든 옵션과 메서드의 형식은 TypeScript 선언(`index.d.ts`)에 설명과 함께 있어 편집기에서 바로 보인다.
 
 ## 함께 만들기
 
-오류나 제안은 [이슈](https://github.com/demolabskr/omgr/issues)에 남긴다. 고쳐서 보내려면 [기여 안내](CONTRIBUTING.md)를 본다.
+오류나 제안은 [이슈](https://github.com/demolabskr/omg/issues)에 남긴다. 고쳐서 보내려면 [기여 안내](CONTRIBUTING.md)를 본다.
 
 ## 라이선스
 

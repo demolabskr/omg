@@ -1,7 +1,7 @@
-import "omgr/omgr.css";
+import "omg/omgr.css";
 import { createContext, StrictMode, useContext, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { OmgrGrid } from "omgr/react";
+import { OmgrGrid } from "omg/react";
 import { base, columns, makeRows } from "./shared.js";
 
 const Greeting = createContext("");

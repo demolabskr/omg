@@ -7,7 +7,7 @@ const at = (grid) => grid.element.evaluate((element) => element.getCells());
 async function blank(page, server) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     window.sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
     window.rows = Array.from({ length: 5 }, (_, index) => ({ key: `k${index}`, name: `이름 ${index}`, size: index }));
@@ -279,7 +279,7 @@ test("HTML, 생성자와 JSON 설정으로 같은 표를 만들고 잘못된 설
   await page.route("**/old.json", (route) => route.fulfill({ json: { version: 9, columns: [] } }));
   await page.route("**/rows.json", (route) => route.fulfill({ json: { rows: Array.from({ length: 65 }, (_, index) => ({ key: `r${index}`, name: `행 ${index}` })) } }));
   const result = await page.evaluate(async () => {
-    const { OmgrGrid } = await import("omgr");
+    const { OmgrGrid } = await import("omg");
     const home = document.body.appendChild(Object.assign(document.createElement("div"), { id: "home" }));
     home.innerHTML = `<omgr-grid src="/rows.json" page-size="30"><omgr-column key="name" title="이름"></omgr-column></omgr-grid>`;
     const made = await OmgrGrid.fromConfig("/grid.json", { container: "#home" });
@@ -346,7 +346,7 @@ test("표시 함수가 실패한 셀은 «표시 오류»로 보이고 어느 �
     const seen = new Promise((resolve) => container.addEventListener("omgr-error", ({ detail }) => resolve(detail)));
     window.told = [];
     container.addEventListener("omgr-error", ({ detail }) => window.told.push(detail.path));
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.own = await createGrid(container, {
       rows: [{ key: "k0", item: "비밀 값", note: "" }, { key: "k1", item: "비밀 값", note: "글" }],
       columns: [{ key: "item", title: "품목", format: () => { throw new Error("고장"); } }, { key: "note", title: "메모" }],

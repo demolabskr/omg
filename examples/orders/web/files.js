@@ -1,5 +1,5 @@
 // 브라우저 처리 표와 서버 처리 표의 가져오기와 내보내기, 나누기, 합계와 프리셋. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columns } from "./orders.js";
 

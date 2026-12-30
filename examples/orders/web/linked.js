@@ -1,5 +1,5 @@
 // 고객을 고르면 계약이, 계약을 고르면 납품 내역이 보인다. 두 창고 사이에서는 행을 옮긴다. 모든 자료는 가상이다.
-import { createGrid, linkGrids, transferRows } from "omgr";
+import { createGrid, linkGrids, transferRows } from "omg";
 
 const NAMES = ["가온", "나래", "다솜", "라온", "마루", "바다", "사랑", "아람"];
 const customers = NAMES.map((name, at) => ({ id: `cu-${at + 1}`, name: `가상 ${name}상사`, area: ["서울", "부산", "대전"][at % 3], contracts: at % 4 }));

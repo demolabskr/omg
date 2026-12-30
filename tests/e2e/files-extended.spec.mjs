@@ -12,7 +12,7 @@ const COLUMNS = `[
 async function make(page, server, extra) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async (text) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: "1100px", maxWidth: "none", margin: 0 });
     window.audits = [];

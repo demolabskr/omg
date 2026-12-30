@@ -1,5 +1,5 @@
-import "omgr/omgr.css";
-import { createGrid } from "omgr";
+import "omg/omgr.css";
+import { createGrid } from "omg";
 import js from "./js.js";
 import rust from "./rust.js";
 import ts from "./ts.ts";

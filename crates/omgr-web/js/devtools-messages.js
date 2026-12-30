@@ -7,7 +7,7 @@ export const LOCALES = ["ko", "en"];
 
 const TEXTS = {
   ko: {
-    title: "omgr 개발 도구", grid: "표", allGrids: "모든 표", gone: "{name} (없앰)", language: "언어", height: "개발 도구의 높이",
+    title: "OMG 개발 도구", grid: "표", allGrids: "모든 표", gone: "{name} (없앰)", language: "언어", height: "개발 도구의 높이",
     collapse: "접기", expand: "펼치기", pause: "멈춤", resume: "기록 시작", clear: "지우기", save: "JSON 내려받기", saveTitle: "값, 검색어와 행 키는 들어 있지 않습니다.",
     production: "운영 모드라 호출, 이벤트와 시간을 모으지 않습니다. 상태, 플러그인과 경고는 볼 수 있습니다.",
     paused: "기록을 멈췄습니다. 멈춘 동안의 일은 남지 않습니다.",
@@ -24,7 +24,7 @@ const TEXTS = {
     "speed.query": "조회", "speed.full": "렌더링(전체)", "speed.scroll": "렌더링(스크롤)", "speed.event": "이벤트 처리기",
     speedKind: "종류", count: "횟수", last: "최근", median: "중앙값", high: "95%", most: "최댓값", rows: "행", recent: "최근 조회와 렌더링",
     speedNote: "멈추거나 지우기 전까지의 최근 기록으로 셉니다. 렌더링은 표가 화면을 고치는 데 쓴 시간이고 브라우저가 칠하는 시간은 들어 있지 않습니다.", noSpeed: "아직 잰 것이 없습니다.",
-    memory: "메모리", "memory.page": "페이지의 JavaScript", "memory.core": "omgr 핵심(WebAssembly)", "memory.none": "이 브라우저에서는 잴 수 없음", "memory.both": "이 페이지의 표가 함께 씁니다.",
+    memory: "메모리", "memory.page": "페이지의 JavaScript", "memory.core": "OMG 핵심(WebAssembly)", "memory.none": "이 브라우저에서는 잴 수 없음", "memory.both": "이 페이지의 표가 함께 씁니다.",
     "state.status": "상태", "state.error": "오류", "state.source": "자료", "state.paging": "쪽 나누기", "state.page": "쪽", "state.total": "전체 건수", "state.selected": "고른 행", "state.search": "검색어", "state.filters": "필터", "state.conditions": "상세 조건", "state.sort": "정렬",
     "state.columns": "열", "state.received": "받은 행", "state.kept": "브라우저가 가진 행", "state.drawn": "그려 둔 행", "state.unsaved": "저장하지 않은 행", "state.features": "켠 기능", "state.allowed": "허용한 권한", "state.refused": "막은 권한", "state.look": "모양", "state.connection": "연결", "state.version": "버전",
     "source.rows": "rows(브라우저)", "source.loadRows": "loadRows(브라우저)", "source.loadPage": "loadPage(서버)", yes: "있음", no: "없음", none: "없음", detached: "화면에서 떼어 둔 표입니다.",
@@ -48,7 +48,7 @@ const TEXTS = {
     "warn.ROWS_MANY": "한꺼번에 {count}행을 그렸습니다.", "fix.ROWS_MANY": "height나 maxHeight를 주면 보이는 행만 그립니다. pageSize를 줄여도 됩니다.",
   },
   en: {
-    title: "omgr DevTools", grid: "Grid", allGrids: "All grids", gone: "{name} (destroyed)", language: "Language", height: "DevTools height",
+    title: "OMG DevTools", grid: "Grid", allGrids: "All grids", gone: "{name} (destroyed)", language: "Language", height: "DevTools height",
     collapse: "Collapse", expand: "Expand", pause: "Pause", resume: "Start recording", clear: "Clear", save: "Download JSON", saveTitle: "Contains no cell values, search text or row keys.",
     production: "Production mode: calls, events and timings are not collected. State, plugins and warnings are still available.",
     paused: "Recording is paused. Nothing is kept while paused.",
@@ -65,7 +65,7 @@ const TEXTS = {
     "speed.query": "Queries", "speed.full": "Render (full)", "speed.scroll": "Render (scroll)", "speed.event": "Event handlers",
     speedKind: "Kind", count: "Count", last: "Last", median: "Median", high: "95%", most: "Longest", rows: "Rows", recent: "Recent queries and renders",
     speedNote: "Based on the entries still kept. Render time is what the grid spends updating the page, not the browser's painting.", noSpeed: "Nothing measured yet.",
-    memory: "Memory", "memory.page": "JavaScript of this page", "memory.core": "omgr core (WebAssembly)", "memory.none": "Not measurable in this browser", "memory.both": "Shared by every grid on this page.",
+    memory: "Memory", "memory.page": "JavaScript of this page", "memory.core": "OMG core (WebAssembly)", "memory.none": "Not measurable in this browser", "memory.both": "Shared by every grid on this page.",
     "state.status": "Status", "state.error": "Error", "state.source": "Data", "state.paging": "Paging", "state.page": "Page", "state.total": "Total rows", "state.selected": "Selected", "state.search": "Search text", "state.filters": "Filters", "state.conditions": "Conditions", "state.sort": "Sort",
     "state.columns": "Columns", "state.received": "Rows received", "state.kept": "Rows in the browser", "state.drawn": "Rows rendered", "state.unsaved": "Unsaved rows", "state.features": "Features on", "state.allowed": "Allowed", "state.refused": "Refused", "state.look": "Look", "state.connection": "Connection", "state.version": "Version",
     "source.rows": "rows (browser)", "source.loadRows": "loadRows (browser)", "source.loadPage": "loadPage (server)", yes: "Set", no: "None", none: "None", detached: "This grid is not on the page.",
@@ -149,7 +149,7 @@ export const localeFor = (locale) => (/^ko\b/i.test(locale ?? "ko") ? "ko" : "en
 
 export const textsOf = (locale) => createTranslator(TEXTS[locale], locale);
 
-/** 오류 코드의 설명. omgr가 모르는 코드는 연결 함수가 정한 것이다. */
+/** 오류 코드의 설명. OMG가 모르는 코드는 연결 함수가 정한 것이다. */
 export const codeText = (code, locale) => (Object.hasOwn(CODES[locale], code) ? CODES[locale][code] : messagesOf(locale)[`error.${code}`] ?? CODES[locale].APP);
 
 /** 오류나 코드를 고른 언어로 설명한다. 코드는 언어와 무관하게 같다. */

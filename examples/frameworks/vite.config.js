@@ -12,9 +12,9 @@ export default defineConfig({
   resolve: {
     // 패키지로 설치한 앱에는 없어도 된다. 여기서는 저장소에서 빌드한 dist를 쓴다.
     alias: [
-      { find: /^omgr$/, replacement: path("../../dist/index.js") },
-      { find: /^omgr\/omgr\.css$/, replacement: path("../../dist/omgr.css") },
-      { find: /^omgr\/(react|vue|svelte)$/, replacement: path("../../dist/$1.js") },
+      { find: /^omg$/, replacement: path("../../dist/index.js") },
+      { find: /^omg\/omgr\.css$/, replacement: path("../../dist/omgr.css") },
+      { find: /^omg\/(react|vue|svelte)$/, replacement: path("../../dist/$1.js") },
     ],
     dedupe: ["react", "react-dom", "vue", "svelte"],
   },

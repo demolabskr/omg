@@ -1,5 +1,5 @@
 // 셀 편집, 네 가지 저장 시점, 충돌과 자료 갱신을 본다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columnGroups, columns, filters } from "./orders.js";
 

@@ -1,5 +1,5 @@
 import { Component, type ElementRef, inject, signal, viewChild } from "@angular/core";
-import { injectGrid } from "omgr/angular";
+import { injectGrid } from "omg/angular";
 import { base, columns, makeRows } from "../../frameworks/src/shared.js";
 import { Greeting, Owner } from "./owner";
 

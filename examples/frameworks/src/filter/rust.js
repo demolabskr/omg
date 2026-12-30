@@ -1,6 +1,6 @@
 // Rust로 만든 같은 필터. WebAssembly는 플러그인을 켤 때 내려받고, 행 전체를 한 번에 맡긴다.
-import { definePlugin } from "omgr";
-import init, { passing } from "../../../filter-plugin/pkg/omgr_example_filter.js";
+import { definePlugin } from "omg";
+import init, { passing } from "../../../filter-plugin/pkg/omg_example_filter.js";
 
 export default definePlugin({
   id: "check.rust", version: "1.0.0", omgr: ">=0.20.0",

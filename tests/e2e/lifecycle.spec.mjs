@@ -5,7 +5,7 @@ import { expect, Grid, open, test } from "./fixtures.mjs";
 test.beforeEach(async ({ page, server }) => {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     window.sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
     window.calls = [];
@@ -60,7 +60,7 @@ test("첫 상태 이벤트에서 떼어도 이전 요청이 남지 않는다", a
   const result = await page.evaluate(async () => {
     const signals = [];
     let release;
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const container = document.body.appendChild(document.createElement("div"));
     container.addEventListener("omgr-statechange", (event) => event.target.remove(), { once: true });
     const grid = await createGrid(container, {
@@ -355,7 +355,7 @@ test("확인을 기다리던 즉시 검색은 지운 검색어를 되살리지 �
 
 test("다시 받은 답을 반영하지 못하면 까닭을 알리고, 답이 없는 조회는 다음 조회를 막지 않는다", async ({ page }) => {
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     let mode = "good";
     let calls = 0;
     const page = { rows: [{ key: "k1", name: "하나" }], total: 1, page: 1, pageSize: 30, resultId: "r" };
@@ -491,7 +491,7 @@ test("README의 배열 예제를 그대로 옮긴 표에서 행을 고를 수 �
   const [, options] = /createGrid\(document\.querySelector\("#orders"\), (\{.*?\n\})\);/s.exec(readme);
   expect(options).toContain("rows: [");
   await page.evaluate(async (text) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.grid = await createGrid(document.body, new Function(`return (${text})`)());
   }, options);
   await expect(page.locator("omgr-grid tbody tr[data-key]")).toHaveCount(2);
@@ -522,7 +522,7 @@ test("열과 표시 개수가 바뀐 뒤에도 저장해 둔 상태로 화면이
 
 test("만드는 중에 신호를 끊으면 표를 붙이지 않고 같은 자리에 새 표만 남는다", async ({ page }) => {
   const seen = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = document.body.appendChild(document.createElement("div"));
     const asked = [];
     let go;
@@ -661,7 +661,7 @@ test("늦게 끝난 상세는 다음에 연 상세를 대신하지 않고, 멈�
 test("다시 붙일 때 쓰려고 보관한 엔진은 표를 없애거나 권한을 잃으면 한 번만 비운다", async ({ page, demo }) => {
   const result = await page.evaluate(async () => {
     const { imports } = JSON.parse(document.querySelector("script[type=importmap]").textContent);
-    const engine = await import(new URL("./wasm/omgr_web.js", new URL(imports.omgr, document.baseURI)).href);
+    const engine = await import(new URL("./wasm/omgr_web.js", new URL(imports.omg, document.baseURI)).href);
     const freed = {};
     for (const name of ["EditCore", "HistoryCore", "JobCore"]) {
       const { free } = engine[name].prototype;

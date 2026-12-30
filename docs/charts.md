@@ -7,7 +7,7 @@
 ## 차트 붙이기
 
 ```js
-import { createChart } from "omgr/charts";
+import { createChart } from "omg/charts";
 import * as echarts from "echarts";
 
 const chart = createChart(grid, { engine: echarts, x: "region", values: [{ key: "amount", kind: "sum" }] });
