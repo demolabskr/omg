@@ -13,7 +13,7 @@ const TYPES = {
 };
 
 /** 주소의 첫 부분마다 내보내는 폴더. 배포 파일은 묶여 있어 색을 다루는 부분만 원본에서 읽는다. */
-const PLACES = { "/dist/": ["dist"], "/js/": ["crates", "omgr-web", "js"], "/": ["tools", "theme-editor"] };
+const PLACES = { "/dist/": ["dist"], "/js/": ["web", "src"], "/": ["tools", "theme-editor"] };
 
 /** 내보내는 폴더 밖을 가리키면 null이다. 심볼릭 링크를 따라간 자리도 본다. */
 function locate(url) {

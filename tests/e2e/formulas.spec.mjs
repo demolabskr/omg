@@ -576,7 +576,7 @@ test("멀리 스크롤해 앞의 구간을 치워도 앞 행의 주소는 그대
 test("오류 열 가지와 개발자의 오류는 두 언어에서 코드가 같고 문구만 다르다", async ({ page, server, traffic }) => {
   const seen = {};
   for (const locale of ["ko", "en"]) {
-    const { FORMULA_MESSAGES } = await import("../../crates/omgr-web/js/messages-formulas.js");
+    const { FORMULA_MESSAGES } = await import("../../web/src/messages-formulas.js");
     const words = Object.entries(FORMULA_MESSAGES[locale]).filter(([key]) => key.startsWith("formulaError."));
     seen[locale] = new Map(words);
     expect(new Set(seen[locale].values()).size).toBe(11);

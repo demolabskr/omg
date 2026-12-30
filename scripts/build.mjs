@@ -56,7 +56,7 @@ const bind = (name, at) => execFileSync(
 for (const name of MODULES) bind(name, join(next, "wasm"));
 if (examples) bind("omg_example_filter", join(root, "examples", "filter-plugin", "pkg"));
 
-const js = join(root, "crates", "omgr-web", "js");
+const js = join(root, "web", "src");
 /** 앱이 부르는 파일. 함께 쓰는 부분은 나눠 두므로 여러 개를 불러도 한 번만 받는다. */
 const ENTRIES = ["index", "charts", "devtools", "binding"];
 /** 앱의 프레임워크와 만나는 얇은 연결. 앱의 도구가 처리하도록 묶지 않는다. */
@@ -74,7 +74,7 @@ await Promise.all([
   build({ ...shared, entryPoints: ["file-worker.js"] }),
 ]);
 for (const name of [...ADAPTERS, "omgr.css", ...readdirSync(js).filter((file) => file.endsWith(".d.ts"))]) cpSync(join(js, name), join(next, name));
-cpSync(join(root, "crates", "omgr-web", "schema"), join(next, "schema"), { recursive: true });
+cpSync(join(root, "web", "schema"), join(next, "schema"), { recursive: true });
 cpSync(join(root, "LICENSE"), join(next, "LICENSE"));
 const used = JSON.parse(read(["metadata", "--format-version", "1", "--locked", "--filter-platform", "wasm32-unknown-unknown"]));
 const sysroot = execFileSync("rustc", ["--print", "sysroot"], { cwd: root, encoding: "utf8" }).trim();

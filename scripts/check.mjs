@@ -55,7 +55,7 @@ try {
     run("JavaScript 린트", process.execPath, [join(e2e, "node_modules", "eslint", "bin", "eslint.js"), "."]),
     run("Rust 시험", cargo, ["test", "--workspace", "--locked"]).then(() =>
       run("예제 서버 빌드", cargo, ["build", "-p", "omg-example-orders", "--locked"])),
-    run("JavaScript 시험", process.execPath, ["--test", "crates/omgr-web/js/test/*.test.js", "bench/test/*.test.js"]),
+    run("JavaScript 시험", process.execPath, ["--test", "web/test/*.test.js", "bench/test/*.test.js"]),
     run("배포 빌드", process.execPath, ["scripts/build.mjs", "--examples"]),
   ]);
   const npx = windows ? "npx.cmd" : "npx";

@@ -312,7 +312,7 @@ test("60행 넘게 바뀌면 바로 바꾸고 메뉴용 함수는 끝난 뒤 남
   expect(await moves(page)).toEqual([]);
 
   // 배포 파일에는 묶여 있으므로 원본을 내준다.
-  await page.route("**/motion.js", (route) => route.fulfill({ path: fileURLToPath(new URL("../../crates/omgr-web/js/motion.js", import.meta.url)) }));
+  await page.route("**/motion.js", (route) => route.fulfill({ path: fileURLToPath(new URL("../../web/src/motion.js", import.meta.url)) }));
   expect(await page.evaluate(async () => {
     const { appear, vanish } = await import("/motion.js");
     const menu = document.body.appendChild(document.createElement("div"));
