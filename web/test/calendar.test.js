@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { wireCalendar } from "../src/group-text.js";
+import { groupText, wireCalendar } from "../src/group-text.js";
 import { formatValue, offsetsOf, wall } from "../src/region.js";
 import { cellText } from "../src/cell-kinds.js";
+import { focusOf, itemKey } from "../src/chart-model.js";
+import { describe } from "../src/chips.js";
+import { toCondition, toTree } from "../src/condition-model.js";
+import { conditionOf } from "../src/pivot-model.js";
+import { readDate } from "../src/dates.js";
 import { valueRule } from "../src/commands.js";
 import { inputText, readInput } from "../src/edit-values.js";
 import { createEditor } from "../src/editors.js";
@@ -154,13 +159,67 @@ test("서울의 옛 일시를 그대로 확정하면 원래 초와 시차를 지
   assert.deepEqual(opened.read(), { same: true });
 });
 
-test("수와 날짜 객체는 달력 밖의 해도 그대로 보인다", () => {
+test("날짜 객체는 달력 밖의 해도 그대로 보인다", () => {
   const ctx = { locale: "en-US", region: { timeZone: "UTC" } };
-  const at = Date.UTC(20000, 0, 1);
-  for (const value of [at, new Date(at)]) {
-    assert.equal(formatValue({ kind: "date", date: "medium" }, value, ctx), "Jan 1, 20000");
-    assert.equal(cellText({ cell: { kind: "date", dateStyle: "medium" } }, value, {}, ctx), "Jan 1, 20000");
+  const value = new Date(Date.UTC(20000, 0, 1));
+  assert.equal(formatValue({ kind: "date", date: "medium" }, value, ctx), "Jan 1, 20000");
+  assert.equal(cellText({ cell: { kind: "date", dateStyle: "medium" } }, value, {}, ctx), "Jan 1, 20000");
+});
+
+test("글자와 선택 열에서 수의 십진 표기로 조건을 만든다", () => {
+  for (const [value, text] of [[1e21, "1000000000000000000000"], [-1e-7, "-0.0000001"], [-0, "0"], [1001, "1001"]]) {
+    for (const type of ["text", "select", "user", "org"]) {
+      assert.equal(cellText({ type }, value, {}, {}), text);
+      const column = { key: "v", title: "코드", type, options: [{ value: text, label: text }] };
+      const columnsByKey = new Map([["v", column]]);
+      const axis = { key: "v" };
+      const chosen = { key: "v", op: "in", values: [text] };
+      assert.equal(groupText(axis, text, { columnsByKey, cellContext: {} }), text);
+      assert.deepEqual(focusOf([itemKey({ x: text })], { x: axis }, { columnsByKey }), chosen);
+      assert.deepEqual(conditionOf([{ key: "v", values: [text] }], [column]), chosen);
+      const rule = valueRule(column, value, {});
+      assert.deepEqual(rule, type === "text" ? { key: "v", op: "equals", value: text } : chosen);
+      assert.deepEqual(toCondition(toTree(rule, columnsByKey).root, columnsByKey).condition, rule);
+      assert.equal(describe(rule, [column], (_, args) => args.value, "ko"), text);
+    }
   }
+});
+
+test("밀리초로 준 일시를 글자로 준 일시와 같이 읽고 보여 준다", () => {
+  const ctx = { locale: "en-US", region: { timeZone: "Asia/Seoul" } };
+  const cell = (value) => cellText({ cell: { kind: "datetime", dateStyle: "medium" } }, value, {}, ctx);
+  const formatted = (value) => formatValue({ kind: "date", date: "medium", time: "short" }, value, ctx);
+  for (const value of [-62167219200000, -1.9, -0, 0.9, 54000000, 253402300799999]) {
+    const iso = new Date(value).toISOString();
+    assert.deepEqual(readDate(value), readDate(iso));
+    assert.equal(cell(value), cell(iso));
+    assert.equal(formatted(value), formatted(iso));
+    for (const local of [true, false]) {
+      const rule = (v) => valueRule({ key: "v", type: "date" }, v, { local, region: ctx.region });
+      assert.deepEqual(rule(value), rule(iso));
+    }
+  }
+  for (const value of [-62167219200001, 253402300800000, 1e16, Infinity, NaN]) {
+    assert.equal(readDate(value), null);
+    assert.equal(cell(value), String(value));
+    assert.equal(formatted(value), null);
+  }
+});
+
+test("밀리초를 그대로 확정하고 고치면 표의 시각을 수로 저장한다", (t) => {
+  const context = { timeZone: "Asia/Seoul" };
+  globalThis.document = { createElement: () => ({ setAttribute() {}, append() {}, validity: {} }) };
+  t.after(() => { delete globalThis.document; });
+  for (const kind of ["date", "datetime"]) {
+    const editor = { kind };
+    const value = 54001999.5;
+    const opened = createEditor({ editor, column: { title: "접수" }, value, text: null, context });
+    assert.equal(opened.raw(), kind === "date" ? "1970-01-02" : "1970-01-02T00:00");
+    assert.deepEqual(opened.read(), { same: true });
+    assert.deepEqual(readInput(editor, kind === "date" ? "1970-01-03" : "1970-01-03T01:00", value, context),
+      { value: Date.UTC(1970, 0, 2, kind === "date" ? 15 : 16) });
+  }
+  assert.deepEqual(readInput({ kind: "datetime" }, "2026-03-08T02:30", 0, { timeZone: "America/New_York" }), { error: "gap" });
 });
 
 test("이 값과 같은 것은 표의 날짜를 쓴다", () => {
@@ -175,10 +234,20 @@ test("이 값과 같은 것은 표의 날짜를 쓴다", () => {
   assert.equal(pick("0000-01-01T00:00Z", "America/New_York"), "0000-01-01");
 });
 
-test("서버에서 이 값과 같은 것은 적힌 날짜를 쓴다", () => {
+test("열의 시간대는 표시만 바꾸고 날짜 조건은 표의 시간대를 쓴다", () => {
+  const value = "2026-07-01T16:00:00Z";
+  const ctx = { locale: "sv", region: { timeZone: "Asia/Seoul" } };
+  const column = { key: "day", type: "date", cell: { kind: "date", dateStyle: "short", timeZone: "UTC" } };
+  assert.equal(cellText(column, value, {}, ctx), "2026-07-01");
+  assert.equal(formatValue({ kind: "date", date: "short", timeZone: "UTC" }, value, ctx), "2026-07-01");
+  assert.equal(valueRule(column, value, ctx).value, "2026-07-02");
+});
+
+test("서버에서도 이 값과 같은 것은 표의 날짜를 쓴다", () => {
   const column = { key: "day", type: "date" };
   const options = { local: false, region: { timeZone: "Asia/Seoul" } };
-  assert.equal(valueRule(column, "2026-07-01T23:30Z", options).value, "2026-07-01");
+  assert.equal(valueRule(column, "2026-07-01T23:30Z", options).value, "2026-07-02");
+  assert.equal(valueRule(column, Date.parse("2026-07-01T23:30Z"), options).value, "2026-07-02");
   assert.equal(valueRule(column, "2026-02-29", options), null);
 });
 

@@ -11,8 +11,8 @@ use axum::extract::Query as Params;
 use axum::extract::rejection::BytesRejection;
 use axum::http::HeaderMap;
 use omgr_query::{
-    Condition, Field, FieldType, GroupAsked, GroupView, Line, PivotPlan, PivotSpot, Query, Rows,
-    Sort, Table, Value as Cell, ValueRef, pivot_rows, run,
+    Calendar, Condition, Field, FieldType, GroupAsked, GroupView, Line, PivotPlan, PivotSpot,
+    Query, Rows, Sort, Table, Value as Cell, ValueRef, pivot_rows, run,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -22,7 +22,7 @@ use crate::error::{ApiError, ApiResult, Body, Code};
 
 const MOST: usize = 1_000;
 /// 만들어 주는 자료의 크기. 아무 수나 받으면 요청 하나로 메모리를 다 쓸 수 있다.
-const SIZES: [usize; 3] = [11, 1_200, 1_000_000];
+const SIZES: [usize; 4] = [11, 1_200, 1_000_000, 2];
 const KEYS: [&str; 8] = [
     "region", "kind", "state", "manager", "ordered", "quantity", "price", "amount",
 ];
@@ -128,7 +128,14 @@ fn table(count: usize) -> ApiResult<Arc<Table>> {
     if let Some(table) = made.get(&count) {
         return Ok(Arc::clone(table));
     }
-    let rows = if count == SIZES[0] {
+    let rows = if count == 2 {
+        // 날짜만 쓴 행과 서울에서 이튿날이 되는 행을 함께 견준다.
+        let mut rows = small();
+        rows.truncate(2);
+        rows[0][4] = Cell::Text("2026-07-01T15:30:00Z".into());
+        rows[1][4] = Cell::Text("2026-07-01".into());
+        rows
+    } else if count == SIZES[0] {
         small()
     } else {
         many(count)
@@ -251,6 +258,7 @@ struct Asked {
     #[serde(default)]
     filters: BTreeMap<String, String>,
     condition: Option<Condition>,
+    calendar: Option<Calendar>,
     #[serde(default)]
     sort: Vec<Sort>,
 }
@@ -262,7 +270,7 @@ impl Asked {
             filters: &self.filters,
             condition: self.condition.as_ref(),
             sort: &self.sort,
-            calendar: None,
+            calendar: self.calendar.as_ref(),
         }
     }
 }
@@ -368,6 +376,7 @@ struct DetailRequest {
     query: Asked,
     plan: PivotPlan,
     spot: PivotSpot,
+    within: Option<Asked>,
     #[serde(default)]
     sort: Vec<Sort>,
     page: usize,
@@ -392,8 +401,14 @@ pub async fn detail(
     let shown = Shown::new(user, sized.rows)?;
     request.query.sort = request.sort;
     let found = shown.find(&request.query.query())?;
-    let members = pivot_rows(&shown, &shown.fields, &found, &request.plan, &request.spot)
+    let mut members = pivot_rows(&shown, &shown.fields, &found, &request.plan, &request.spot)
         .map_err(|_| shown.refuse())?;
+    if let Some(within) = request.within
+        && (within.condition.is_some() || !within.search.is_empty() || !within.filters.is_empty())
+    {
+        let kept: HashSet<_> = shown.find(&within.query())?.into_iter().collect();
+        members.retain(|at| kept.contains(at));
+    }
     let part = members
         .iter()
         .skip((page - 1).saturating_mul(size))

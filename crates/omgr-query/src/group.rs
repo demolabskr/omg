@@ -290,7 +290,7 @@ fn same(value: ValueRef<'_>) -> (u8, String) {
         ValueRef::Null => (0, String::new()),
         ValueRef::Bool(value) => (1, value.to_string()),
         // -0과 0은 같은 값이다.
-        ValueRef::Number(value) => (2, (value + 0.0).to_string()),
+        ValueRef::Number(value) => (2, crate::run::decimal(value)),
         ValueRef::Text(value) => (3, value.to_owned()),
         ValueRef::List(items) => (4, list_token(items)),
     }
@@ -451,7 +451,18 @@ fn parts(
             of.push(*part);
             continue;
         }
-        let (name, token, place) = match (by.unit, &edges, value) {
+        // 집계와 행 정렬에서는 원래 자료형을 지키고 묶음의 이름을 만들 때만 바꾼다.
+        let written = match (by.unit, kind, value) {
+            (Some(_), _, ValueRef::Number(number)) => crate::calendar::timestamp(number),
+            (
+                None,
+                FieldType::Text | FieldType::Select | FieldType::Org | FieldType::User,
+                ValueRef::Number(number),
+            ) if number.is_finite() => Some(crate::run::decimal(number)),
+            _ => None,
+        };
+        let cell = written.as_deref().map_or(value, ValueRef::Text);
+        let (name, token, place) = match (by.unit, &edges, cell) {
             _ if value.is_empty() => ((0, String::new()), None, None),
             (Some(unit), _, ValueRef::Text(text)) => match calendar.part(text, unit) {
                 Some((token, place)) => ((1, token.clone()), Some(token), Some(place as f64)),
@@ -483,6 +494,14 @@ fn parts(
                 texts.insert(text, part);
             }
             ValueRef::Number(number) if edges.is_none() => {
+                // 글자를 먼저 만난 묶음도 수의 자리에 놓는다.
+                if written.is_some()
+                    && by.unit.is_none()
+                    && let Ok(index) = usize::try_from(part)
+                    && let Some(sample) = samples.get_mut(index)
+                {
+                    *sample = row;
+                }
                 bits.insert(number.to_bits(), part);
             }
             _ => {}
@@ -497,7 +516,7 @@ fn parts(
         .collect();
     let keys: Vec<Option<SortKey<'_>>> = samples
         .iter()
-        .map(|row| SortKey::new(rows.value(*row, field)))
+        .map(|row| SortKey::new(rows.value(*row, field), kind))
         .collect();
     let mut order: Vec<usize> = (0..tokens.len()).collect();
     order.sort_by(|&one, &other| {
@@ -861,6 +880,9 @@ mod tests {
                 (None, _) => json!({"any": [
                     {"key":"v","op":"empty"}, {"key":"v","op":"unreadable"}
                 ]}),
+                (Some(token), None) if kind != FieldType::Number => {
+                    json!({"key":"v","op":"in","values":[token]})
+                }
                 (Some(token), None) => {
                     let (from, to) = token.split_once("..").unwrap();
                     let mut rules = Vec::new();
@@ -909,6 +931,92 @@ mod tests {
     }
 
     #[test]
+    fn 글자와_선택_열에서_수의_묶음과_차례가_같다() -> Result<(), crate::Invalid> {
+        let mut cells = vec![
+            Value::Text("1001".into()),
+            Value::Number(1001.0),
+            Value::Text("1".into()),
+            Value::Number(2000.0),
+            Value::Number(-0.0),
+            Value::Text("0".into()),
+            Value::Number(1e21),
+            Value::Number(-1.25),
+            Value::Bool(true),
+        ];
+        for kind in [
+            FieldType::Text,
+            FieldType::Select,
+            FieldType::Org,
+            FieldType::User,
+        ] {
+            for _ in 0..2 {
+                cells.reverse();
+                check_buckets(kind, by("v"), cells.clone());
+                let found: Vec<_> = (0..cells.len()).collect();
+                let table = Table::new(
+                    found.iter().map(usize::to_string).collect(),
+                    vec![cells.clone()],
+                )?;
+                let groups = Groups::new(
+                    &table,
+                    &[field("v", kind)],
+                    &found,
+                    &[by("v")],
+                    &Calendar::default(),
+                )?;
+                let names: Vec<_> = groups
+                    .roots
+                    .iter()
+                    .map(|&i| groups.list[i].token.as_deref())
+                    .collect();
+                assert_eq!(
+                    names,
+                    [
+                        "-1.25",
+                        "0",
+                        "1001",
+                        "2000",
+                        "1000000000000000000000",
+                        "true",
+                        "1"
+                    ]
+                    .map(Some)
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn 자정_앞뒤의_밀리초를_버린_뒤_시로_묶는다() -> Result<(), crate::Invalid> {
+        let mut hour = by("v");
+        hour.unit = Some(Unit::Hour);
+        let cells = vec![
+            Value::Number(-1.9),
+            Value::Text("1969-12-31T23:59:59.999Z".into()),
+            Value::Number(-0.5),
+        ];
+        let table = Table::new(vec!["a".into(), "b".into(), "c".into()], vec![cells])?;
+        let groups = Groups::new(
+            &table,
+            &[field("v", FieldType::Date)],
+            &[0, 1, 2],
+            &[hour],
+            &Calendar::default(),
+        )?;
+        let hours: Vec<_> = groups
+            .roots
+            .iter()
+            .map(|&index| {
+                let group = &groups.list[index];
+                (group.token.as_deref(), group.members.as_slice())
+            })
+            .collect();
+        assert_eq!(hours, [(Some("00"), &[2][..]), (Some("23"), &[0, 1][..])]);
+        Ok(())
+    }
+
+    #[test]
     fn 날짜와_구간의_묶음을_고르면_그_행만_남는다() {
         let mixed = vec![
             Value::Null,
@@ -920,9 +1028,7 @@ mod tests {
             Value::Bool(false),
             Value::Text("2026-07-01T99:99Z".into()),
             Value::Text("2027-07-02".into()),
-            Value::Number(0.0),
-            Value::Number(10.0),
-            Value::Number(20.0),
+            Value::Number(1_782_864_000_000.0),
         ];
         for unit in [
             Unit::Year,
@@ -937,6 +1043,21 @@ mod tests {
             axis.unit = Some(unit);
             check_buckets(FieldType::Date, axis, mixed.clone());
         }
+        let mut day = by("v");
+        day.unit = Some(Unit::Day);
+        check_buckets(
+            FieldType::Date,
+            day,
+            vec![
+                Value::Number(-1.9),
+                Value::Number(-0.5),
+                Value::Number(-62167219200000.5),
+                Value::Number(253402300799999.5),
+                Value::Number(-62167219200001.0),
+                Value::Number(253402300800000.0),
+                Value::Text("1969-12-31T23:59:59.999Z".into()),
+            ],
+        );
         for steps in [
             Steps::Every {
                 size: 10.0,
@@ -948,7 +1069,9 @@ mod tests {
         ] {
             let mut axis = by("v");
             axis.steps = Some(steps);
-            check_buckets(FieldType::Number, axis, mixed.clone());
+            let mut numbers = mixed.clone();
+            numbers.extend([Value::Number(0.0), Value::Number(10.0), Value::Number(20.0)]);
+            check_buckets(FieldType::Number, axis, numbers);
         }
     }
 

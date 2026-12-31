@@ -66,7 +66,7 @@ pub fn run(rows: &impl Rows, fields: &[Field], query: &Query<'_>) -> Result<Vec<
     Ok(if orders.is_empty() {
         found
     } else {
-        sorted(rows, found, &orders)
+        sorted(rows, fields, found, &orders)
     })
 }
 
@@ -84,6 +84,11 @@ pub(crate) fn texts(value: ValueRef<'_>) -> impl Iterator<Item = &str> {
 struct Exact<'a> {
     text: &'a str,
     number: Option<f64>,
+}
+
+/// 묶음과 글자 조건에서 함께 쓰는 표기. 음의 영도 0이다.
+pub(crate) fn decimal(number: f64) -> String {
+    (number + 0.0).to_string()
 }
 
 impl Exact<'_> {
@@ -137,17 +142,25 @@ fn orders(fields: &[Field], sort: &[Sort]) -> Result<Vec<(usize, bool)>, Invalid
 pub(crate) enum SortKey<'a> {
     Number(f64),
     Bool(bool),
-    Text(Cow<'a, str>, &'a str),
+    Text(Cow<'a, str>, Cow<'a, str>),
 }
 
 impl<'a> SortKey<'a> {
-    pub(crate) fn new(value: ValueRef<'a>) -> Option<Self> {
+    pub(crate) fn new(value: ValueRef<'a>, kind: FieldType) -> Option<Self> {
         if value.is_empty() {
             return None;
         }
         match value {
             ValueRef::Null => None,
             ValueRef::Bool(value) => Some(Self::Bool(value)),
+            ValueRef::Number(value) if kind == FieldType::Date => {
+                Some(match crate::calendar::timestamp(value) {
+                    Some(text) => {
+                        Self::Text(Cow::Owned(text.to_ascii_lowercase()), Cow::Owned(text))
+                    }
+                    None => Self::Number(value),
+                })
+            }
             ValueRef::Number(value) => Some(Self::Number(value)),
             ValueRef::Text(text) => {
                 // 바뀌지 않는 글은 원문을 그대로 쓴다.
@@ -162,26 +175,31 @@ impl<'a> SortKey<'a> {
                     fold_into(text, &mut folded);
                     Cow::Owned(folded)
                 };
-                Some(Self::Text(folded, text))
+                Some(Self::Text(folded, Cow::Borrowed(text)))
             }
             // 고른 순서대로 견준다. 원문까지 같은 행은 키의 차례로 놓는다.
             ValueRef::List(items) => {
                 let mut folded = String::new();
                 fold_into(&items.join(", "), &mut folded);
-                Some(Self::Text(Cow::Owned(folded), ""))
+                Some(Self::Text(Cow::Owned(folded), Cow::Borrowed("")))
             }
         }
     }
 }
 
-fn sorted(rows: &impl Rows, found: Vec<usize>, orders: &[(usize, bool)]) -> Vec<usize> {
+fn sorted(
+    rows: &impl Rows,
+    fields: &[Field],
+    found: Vec<usize>,
+    orders: &[(usize, bool)],
+) -> Vec<usize> {
     // 비교할 때마다 소문자로 바꾸지 않도록 행마다 한 번만 만든다.
     let columns: Vec<(Vec<Option<SortKey<'_>>>, bool)> = orders
         .iter()
         .map(|&(field, descending)| {
             let keys = found
                 .iter()
-                .map(|&row| SortKey::new(rows.value(row, field)))
+                .map(|&row| SortKey::new(rows.value(row, field), fields[field].kind))
                 .collect();
             (keys, descending)
         })

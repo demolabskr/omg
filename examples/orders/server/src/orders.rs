@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use omgr_query::{Condition, Field, FieldType, MaskRule, Rows, Sort, ValueRef, mask};
+use omgr_query::{Calendar, Condition, Field, FieldType, MaskRule, Rows, Sort, ValueRef, mask};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -229,6 +229,8 @@ pub struct QueryInput {
     pub search: String,
     pub filters: BTreeMap<String, String>,
     pub condition: Option<Condition>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<Calendar>,
     pub sort: Vec<Sort>,
 }
 
@@ -313,7 +315,7 @@ fn search<'a>(
         filters: &input.filters,
         condition: input.condition.as_ref(),
         sort: &input.sort,
-        calendar: None,
+        calendar: input.calendar.as_ref(),
     };
     let found = omgr_query::run(&Visible { orders, columns }, &fields, &query)
         .map_err(|_| Code::QueryInvalid)?;

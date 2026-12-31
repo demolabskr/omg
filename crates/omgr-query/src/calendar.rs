@@ -56,6 +56,24 @@ impl Default for Calendar {
 
 const DAY: i64 = 24 * 60;
 
+/// 날짜 열의 밀리초를 시간대가 적힌 원문과 같은 꼴로 만든다.
+pub(crate) fn timestamp(value: f64) -> Option<String> {
+    let millis = value.trunc();
+    if !(-62_167_219_200_000.0..=253_402_300_799_999.0).contains(&millis) {
+        return None;
+    }
+    let millis = millis as i64;
+    let date = written(millis.div_euclid(DAY * 60_000));
+    let time = millis.rem_euclid(DAY * 60_000);
+    let hour = time / 3_600_000;
+    let minute = time / 60_000 % 60;
+    let second = time / 1000 % 60;
+    let fraction = time % 1000;
+    Some(format!(
+        "{date}T{hour:02}:{minute:02}:{second:02}.{fraction:03}Z"
+    ))
+}
+
 fn start(year: i64) -> i64 {
     days(year, 1, 1) * DAY
 }
@@ -496,6 +514,26 @@ mod tests {
                 "{time}"
             );
             assert_eq!(calendar.part(&text, Unit::Hour), None, "{time}");
+        }
+    }
+
+    #[test]
+    fn 밀리초의_소수와_달력_양_끝을_읽는다() {
+        for (value, text) in [
+            (-62_167_219_200_000.5, "0000-01-01T00:00:00.000Z"),
+            (-1.9, "1969-12-31T23:59:59.999Z"),
+            (-0.9, "1970-01-01T00:00:00.000Z"),
+            (253_402_300_799_999.5, "9999-12-31T23:59:59.999Z"),
+        ] {
+            assert_eq!(timestamp(value).as_deref(), Some(text));
+        }
+        for value in [
+            -62_167_219_200_001.0,
+            253_402_300_800_000.0,
+            f64::NAN,
+            f64::INFINITY,
+        ] {
+            assert_eq!(timestamp(value), None);
         }
     }
 

@@ -18,7 +18,10 @@ export async function detailOptions({ settings, source, label }, request) {
   return {
     // 서버가 원본의 검색과 조건을 따로 받지 않으면 찾은 것처럼 보이면 안 된다.
     ...common, permissions: { ...common.permissions, search: false, filter: false, ...detail?.grid?.permissions },
-    loadPage: ({ page, pageSize, sort, search, condition, filters }, context) => settings.loadDetail({ ...request, sort, page, pageSize, within: { search, condition, filters } }, context),
+    loadPage: ({ page, pageSize, sort, search, condition, filters, calendar }, context) => {
+      const within = { search, condition, filters, ...(calendar ? { calendar } : {}) };
+      return settings.loadDetail({ ...request, sort, page, pageSize, within }, context);
+    },
   };
 }
 

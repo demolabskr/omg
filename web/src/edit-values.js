@@ -92,26 +92,52 @@ function instantOf(target, timeZone) {
 
 const zoneOf = (timeZone) => timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+function localText(instant, timeZone) {
+  return new Date(calendarTime(wall(instant, zoneOf(timeZone)))).toISOString().slice(0, 23);
+}
+
 /** 시간대가 적힌 일시는 화면에 보이는 시간대로 고치고 원래 표기로 돌려놓는다. */
 function momentText(value, timeZone) {
   const parts = readDate(value);
   if (!parts) return "";
   if (parts.day) return value + "T00:00";
   if (!parts.offset) return value.slice(0, 16).replace(" ", "T");
-  return new Date(calendarTime(wall(parts.utc, zoneOf(timeZone)))).toISOString().slice(0, 16);
+  return localText(parts.utc, timeZone).slice(0, 16);
+}
+
+/** 자정이 없으면 그날에 들어선 첫 분을 찾는다. 하루를 통째로 건너뛰면 저장하지 않는다. */
+function dayValue(day, timeZone) {
+  const zone = zoneOf(timeZone);
+  const target = day.getTime();
+  let instant = instantOf(target, zone);
+  if (wall(instant, zone) !== target) {
+    const minute = 60_000;
+    let low = target / minute - 1440;
+    let high = target / minute + 1440;
+    while (high - low > 1) {
+      const middle = Math.floor((low + high) / 2);
+      if (wall(middle * minute, zone) < target) low = middle;
+      else high = middle;
+    }
+    instant = high * minute;
+    if (wall(instant, zone) >= target + 86_400_000) return wrong("gap");
+  }
+  return readDate(instant) ? { value: instant } : wrong("date");
 }
 
 function momentValue(text, before, timeZone) {
-  const parts = readDate(before);
-  if (!parts?.between) return { value: text };
-  const { between, second, offset, shift } = parts;
-  const tail = second ? ":00" : "";
-  if (!offset) return { value: text.replace("T", between) + tail };
+  const numeric = typeof before === "number";
+  const parts = numeric ? null : readDate(before);
+  if (!numeric && !parts?.between) return { value: text };
+  const tail = parts?.second ? ":00" : "";
+  if (!numeric && !parts.offset) return { value: text.replace("T", parts.between) + tail };
   const zone = zoneOf(timeZone);
   const target = readDate(text).utc;
   const instant = instantOf(target, zone);
   // 서머타임이 시작될 때 건너뛰는 시각이다.
   if (wall(instant, zone) !== target) return wrong("gap");
+  if (numeric) return readDate(instant) ? { value: instant } : wrong("date");
+  const { between, offset, shift } = parts;
   const local = new Date(instant + shift * 60_000).toISOString();
   if (local.length !== 24) return wrong("date");
   return { value: `${local.slice(0, 10)}${between}${local.slice(11, 16)}${tail}${offset}` };
@@ -132,6 +158,7 @@ export function inputText(editor, value, { locale = "ko", timeZone = null } = {}
     case "percent":
       return typeof given === "number" ? numberText(editor.stored === "number" ? given : shift(given, 2), locale) : String(given);
     case "date":
+      if (typeof given === "number") return momentText(given, timeZone).slice(0, 10);
       return typeof given === "string" && isDay(given.slice(0, 10)) ? given.slice(0, 10) : "";
     case "datetime":
       return momentText(given, timeZone);
@@ -157,8 +184,11 @@ export function readInput(editor, text, before, { locale = "ko", timeZone = null
       const read = readNumber(trimmed.replace(/[%％]$/, ""), locale);
       return read.error || editor.stored === "number" ? read : { value: shift(read.value, -2) };
     }
-    case "date":
-      return isDay(trimmed) ? { value: trimmed } : wrong("date");
+    case "date": {
+      const day = readDate(trimmed)?.day;
+      if (!day) return wrong("date");
+      return typeof plain(before) === "number" ? dayValue(day, timeZone) : { value: trimmed };
+    }
     case "datetime": {
       const parts = readDate(trimmed);
       if (!parts?.between || parts.offset) return wrong("date");
@@ -176,11 +206,17 @@ export function readInput(editor, text, before, { locale = "ko", timeZone = null
 // ── 규칙 ─────────────────────────────────────────────────────
 
 /** 순서를 견줄 수 있는 값. 날짜는 같은 길이까지만 견준다. 둘 다 시간대가 있으면 실제 시각을 견준다. */
-function beyond(value, limit) {
+function beyond(value, limit, type, timeZone) {
   if (typeof limit === "number") return typeof value === "number" ? value - limit : 0;
+  const right = readDate(limit);
+  if (type === "date" && typeof value === "number") {
+    const parts = readDate(value);
+    if (!parts || !right) return 0;
+    if (right.offset) return parts.utc - right.utc;
+    value = localText(parts.utc, timeZone);
+  }
   if (typeof value !== "string") return 0;
   const left = readDate(value);
-  const right = readDate(limit);
   if (left?.offset && right?.offset) return left.utc - right.utc;
   const length = Math.min(value.length, limit.length);
   const [one, other] = [value.slice(0, length).replace(" ", "T"), limit.slice(0, length).replace(" ", "T")];
@@ -191,7 +227,7 @@ function beyond(value, limit) {
  * 셀의 규칙을 차례로 보고 처음 어긋난 까닭을 돌려준다. 맞으면 null이다.
  * `taken(value)`는 같은 값이 다른 행에 있는지, `failed(error)`는 앱의 함수가 던진 오류를 알릴 곳이다.
  */
-export function ruleProblem({ rules = {} }, value, row, { t, taken = () => false, failed = () => {} }) {
+export function ruleProblem({ type, rules = {} }, value, row, { t, timeZone, taken = () => false, failed = () => {} }) {
   const say = (name, values) => rules.messages?.[name] ?? t(`rule.${name}`, values);
   if (isEmpty(value)) {
     if (rules.required) return say("required");
@@ -199,8 +235,8 @@ export function ruleProblem({ rules = {} }, value, row, { t, taken = () => false
     const length = typeof value === "string" ? [...value].length : Array.isArray(value) ? value.length : null;
     if (length !== null && length < (rules.minLength ?? 0)) return say("minLength", { count: rules.minLength });
     if (length !== null && length > (rules.maxLength ?? Infinity)) return say("maxLength", { count: rules.maxLength });
-    if (rules.min !== undefined && beyond(value, rules.min) < 0) return say("min", { limit: rules.min });
-    if (rules.max !== undefined && beyond(value, rules.max) > 0) return say("max", { limit: rules.max });
+    if (rules.min !== undefined && beyond(value, rules.min, type, timeZone) < 0) return say("min", { limit: rules.min });
+    if (rules.max !== undefined && beyond(value, rules.max, type, timeZone) > 0) return say("max", { limit: rules.max });
     if (rules.pattern && !rules.pattern.test(String(value))) return say("pattern");
     if (rules.unique && taken(value)) return say("unique");
   }

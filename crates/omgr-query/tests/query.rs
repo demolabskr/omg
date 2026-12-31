@@ -236,7 +236,7 @@ fn values_of_another_type_and_blank_text() {
     let text = FieldType::Text;
     assert_eq!(
         matching(text, json!({ "key": "v", "op": "contains", "value": "7" })),
-        ["02"]
+        ["01", "02"]
     );
     assert_eq!(
         matching(
@@ -258,7 +258,7 @@ fn values_of_another_type_and_blank_text() {
             text,
             json!({ "key": "v", "op": "in", "values": ["7", " "] })
         ),
-        ["02", "03"]
+        ["01", "02", "03"]
     );
     // 참과 거짓으로 묶은 차트의 항목은 글자로 온다.
     assert_eq!(

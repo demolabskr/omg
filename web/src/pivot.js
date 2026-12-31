@@ -5,6 +5,7 @@ import { createComponents } from "./components.js";
 import { codeOf, isAccessCode, OmgrError } from "./core.js";
 import { button, h, mark } from "./dom.js";
 import { CHART, CHART_PIVOT } from "./link.js";
+import { queryRequest } from "./query-request.js";
 import { byText, wireCalendar } from "./group-text.js";
 import { createTranslator, hasLocale, messagesOf } from "./messages.js";
 import { dressLoading, hold } from "./veil.js";
@@ -441,7 +442,8 @@ export class OmgrPivotElement extends (globalThis.HTMLElement ?? class {}) {
   #request(state = this.#state) {
     const { base, calendar, limits } = this.#settings;
     const { plan, ...rest } = planOf(state, { calendar: wireCalendar(calendar, base.region), limits });
-    return { request: { query: { search: "", filters: {}, condition: conditionOf(state.filters, this.#settings.base.columns), sort: base.defaultSort ?? [] }, plan }, rest };
+    const query = { search: "", filters: {}, condition: conditionOf(state.filters, base.columns), sort: base.defaultSort ?? [] };
+    return { request: { query: this.#settings.local ? query : queryRequest(query, base, plan.calendar), plan }, rest };
   }
 
   async #begin() {

@@ -1,7 +1,7 @@
 // 툴바, 메뉴, 단축키와 API가 함께 쓰는 명령. 권한 검사와 실행 전 확인은 화면의 같은 함수가 맡는다.
 
 import { opsOf, typeOf } from "./condition-model.js";
-import { OmgrError } from "./core.js";
+import { decimalOf, OmgrError } from "./core.js";
 import { isHeadingKey } from "./group-text.js";
 import { CHART } from "./link.js";
 import { calendarTime, readDate } from "./dates.js";
@@ -49,7 +49,7 @@ const rowPin = (side) => ({
 });
 
 /** 지금 조건에 «이 값과 같은 것»을 더한다. 조건으로 만들 수 없는 값이면 null이다. */
-export function valueRule(column, value, { local, region }) {
+export function valueRule(column, value, { region }) {
   const { key } = column;
   if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) return { key, op: "empty" };
   if (Array.isArray(value)) return opsOf(column).includes("in") && value.every((item) => typeof item === "string") ? { key, op: "in", values: [...value] } : null;
@@ -57,14 +57,17 @@ export function valueRule(column, value, { local, region }) {
   if (type === "number") return Number.isFinite(value) ? { key, op: "equals", value } : null;
   if (typeof value !== "string" && typeof value !== "number") return null;
   if (type === "date") {
-    const day = String(value).slice(0, 10);
-    if (!readDate(day) || /[0-9]/.test(value[10])) return null;
     const parsed = readDate(value);
-    const date = local && parsed?.offset ? new Date(calendarTime(wall(parsed.utc, region?.timeZone))).toISOString().slice(0, 10) : day;
+    const original = typeof value === "number" ? parsed?.date.toISOString() : value;
+    if (!original) return null;
+    const day = original.slice(0, 10);
+    if (!readDate(day) || /[0-9]/.test(original[10])) return null;
+    const date = parsed?.offset ? new Date(calendarTime(wall(parsed.utc, region?.timeZone))).toISOString().slice(0, 10) : day;
     return { key, op: "equals", value: date };
   }
-  if (opsOf(column)[0] === "in") return { key, op: "in", values: [String(value)] };
-  return { key, op: "equals", value: String(value) };
+  const text = Number.isFinite(value) ? decimalOf(value) : String(value);
+  if (opsOf(column)[0] === "in") return { key, op: "in", values: [text] };
+  return { key, op: "equals", value: text };
 }
 
 function ruleAt(view, at) {

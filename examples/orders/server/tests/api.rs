@@ -3776,6 +3776,79 @@ async fn 찾기는_가린_값과_볼_수_없는_열을_알려_주지_않는다()
     assert_eq!(find(&app, "kim", "가상", &["item"], json!({})).await.0, 403);
 }
 
+#[tokio::test]
+async fn 주문일은_달력이_있어도_조회와_집계가_같고_창고도_달력을_받는다() {
+    let app = server();
+    let mut query = everything();
+    query["condition"] =
+        json!({ "key": "orderedOn", "op": "between", "value": "2026-01-01", "to": "2026-01-10" });
+    let mut dated = query.clone();
+    dated["calendar"] = json!({ "offsets": [[0, -300]] });
+    let (status, plain) = load(&app, "kim", &query, 1, 10).await;
+    assert_eq!(status, 200, "{plain}");
+    assert!(plain["total"].as_u64().unwrap_or_default() > 0);
+    let (status, mut region) = load(&app, "kim", &dated, 1, 10).await;
+    assert_eq!(status, 200, "{region}");
+    // 보관한 응답을 구분하는 표지는 달력까지 반영한다.
+    assert_ne!(region["resultId"], plain["resultId"]);
+    region["resultId"] = plain["resultId"].clone();
+    assert_eq!(region, plain);
+
+    let aggregate = async |query: Value| {
+        let body = json!({ "query": query, "columns": ["amount"] });
+        call(&app, "kim", "POST", "/api/orders/aggregate", body).await
+    };
+    let (status, totals) = aggregate(query).await;
+    assert_eq!(status, 200, "{totals}");
+    assert_eq!(aggregate(dated.clone()).await, (200, totals));
+
+    dated["condition"] = Value::Null;
+    dated["requestId"] = json!(1);
+    dated["page"] = json!(1);
+    dated["pageSize"] = json!(100);
+    dated["tree"] = json!({ "page": "roots", "depth": 1 });
+    let (status, places) = call(&app, "kim", "POST", "/api/places/query", dated).await;
+    assert_eq!(status, 200, "{places}");
+    assert_eq!(places["total"], 32);
+}
+
+#[tokio::test]
+async fn 판매일을_표의_달력으로_견주고_잘못된_달력은_거절한다() {
+    let app = server();
+    let path = "/api/sales/query?rows=2";
+    let mut ask = everything();
+    ask["page"] = json!(1);
+    ask["pageSize"] = json!(10);
+    ask["condition"] = json!({ "key": "ordered", "op": "equals", "value": "2026-07-02" });
+    let (_, written) = call(&app, "kim", "POST", path, ask.clone()).await;
+    assert_eq!(written["total"], 0, "{written}");
+    ask["calendar"] = json!({ "offsets": [[0, 540]] });
+    let (_, seoul) = call(&app, "kim", "POST", path, ask.clone()).await;
+    assert_eq!(seoul["total"], 1, "{seoul}");
+    assert_eq!(seoul["rows"][0]["ordered"], "2026-07-01T15:30:00Z");
+
+    ask["condition"]["value"] = json!("2026-07-01");
+    let (_, first) = call(&app, "kim", "POST", path, ask.clone()).await;
+    assert_eq!(first["total"], 1);
+    ask["calendar"]["offsets"] = json!([[0, 0], [0, 540]]);
+    let (status, error) = call(&app, "kim", "POST", path, ask.clone()).await;
+    assert_eq!((status, &error["code"]), (400, &json!("QUERY_INVALID")));
+
+    let mut orders = everything();
+    orders["calendar"] = ask["calendar"].take();
+    let (status, invalid) = load(&app, "kim", &orders, 1, 10).await;
+    assert_eq!((status, &invalid["code"]), (400, &json!("QUERY_INVALID")));
+
+    let path = "/api/sales/query?rows=11";
+    ask["condition"]["value"] = json!("2026-04-01");
+    ask["calendar"] = json!({ "offsets": [[0, 540]] });
+    let (_, dated) = call(&app, "kim", "POST", path, ask.clone()).await;
+    ask["calendar"] = Value::Null;
+    let (_, plain) = call(&app, "kim", "POST", path, ask).await;
+    assert_eq!(dated["total"], 1);
+    assert_eq!(dated, plain);
+}
+
 fn everything() -> Value {
     json!({ "search": "", "filters": {}, "condition": null, "sort": [] })
 }

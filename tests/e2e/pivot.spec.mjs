@@ -222,6 +222,31 @@ test("공유받은 사용자가 볼 수 없는 필드는 구성에서 빼고 다
   expect(await own.innerText()).not.toContain("김하늘");
 });
 
+test("피벗과 원본 표의 날짜 조건에 달력을 따로 싣는다", async ({ page, server }) => {
+  const requests = [];
+  page.on("request", (request) => { if (request.url().includes("/api/sales/")) requests.push(request.postDataJSON()); });
+  const own = await make(page, server, `{ ...api("kim").sales(2).pivot, fields, region: { timeZone: "Asia/Seoul" }, fiscalStart: "04-01",
+    pivot: { rows: ["region"], values: [{ kind: "rows" }], filters: [{ key: "ordered", from: "2026-07-02", to: "2026-07-02" }] },
+    detail: { open: "below", grid: { permissions: { filter: true } } } }`);
+  await expect(own.locator(".omgr-pivot-note")).toContainText("원본 1건");
+  expect(requests[0].query.calendar).toEqual(requests[0].plan.calendar);
+  await table(own).locator("tbody tr[data-key] td[data-focus^=cell]").last().click();
+  const source = own.locator(".omgr-pivot-source omgr-grid");
+  await expect(source.locator("tbody tr[data-key]")).toHaveCount(1);
+  expect(requests.at(-1).within).not.toHaveProperty("calendar");
+  await source.evaluate((element) => element.setCondition({ key: "ordered", op: "equals", value: "2026-07-01" }));
+  await expect(source.locator("tbody tr[data-key]")).toHaveCount(0);
+  expect(requests.at(-1).query.calendar).toEqual(requests[0].plan.calendar);
+  expect(requests.at(-1).within.calendar.offsets).toEqual(requests[0].plan.calendar.offsets);
+  await run(page, () => pivot.setPivot({ rows: ["region"], values: [{ kind: "rows" }], filters: [] }));
+  await expect(own.locator(".omgr-pivot-note")).toContainText("원본 2건");
+  expect(requests.at(-1).query).not.toHaveProperty("calendar");
+  await table(own).locator("tbody tr[data-key] td[data-focus^=cell]").last().click();
+  await expect(source.locator("tbody tr[data-key]")).toHaveCount(2);
+  expect(requests.at(-1).query).not.toHaveProperty("calendar");
+  expect(requests.at(-1).within).not.toHaveProperty("calendar");
+});
+
 test("브라우저와 서버의 피벗이 같다", async ({ page, server }) => {
   const layouts = [
     `{ rows: ["region", "kind"], columns: ["state"], values: [{ kind: "rows" }, { key: "amount", kind: "sum" }, { key: "amount", kind: "avg" }, { key: "manager", kind: "distinct" }] }`,

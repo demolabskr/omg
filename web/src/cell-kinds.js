@@ -1,6 +1,7 @@
 // 셀 표현. 옵션 검사, 셀의 글자, 셀 그리기를 맡는다.
 // td.textContent는 cellText와 같다. 글자는 .omgr-cell-text에만 두고 장식에는 글자를 넣지 않는다.
 
+import { decimalOf } from "./core.js";
 import { readDate } from "./dates.js";
 import { actionButton } from "./action-menu.js";
 import { button, h } from "./dom.js";
@@ -154,7 +155,7 @@ function formatDate({ kind, dateStyle, timeZone: own }, value, { locale, region 
   const timeZone = own ?? region?.timeZone;
   const raw = String(value);
   const parsed = readDate(value);
-  if (typeof value === "string" && !parsed) return raw;
+  if (!parsed && (typeof value === "string" || typeof value === "number")) return raw;
   const options = { dateStyle, ...(kind === "datetime" && !parsed?.day && { timeStyle: "short" }) };
   if (parsed) return dateText(parsed, locale, options, timeZone);
   const date = new Date(value);
@@ -180,7 +181,8 @@ function formatMoney({ cell: { currency, display }, key }, value, row, ctx) {
 }
 
 function optionLabel(column, value) {
-  return column.options?.find((option) => option.value === String(value))?.label ?? String(value);
+  const text = Number.isFinite(value) && column.type !== "number" && column.type !== "date" ? decimalOf(value) : String(value);
+  return column.options?.find((option) => option.value === text)?.label ?? text;
 }
 
 /** 그 셀의 글자. 복사와 화면 낭독기가 이 값을 쓴다. */

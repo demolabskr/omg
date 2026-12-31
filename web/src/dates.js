@@ -10,6 +10,11 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:([T ])([01]\d|2[0-3]):([0-5]\d)(?::([0-5
 
 /** 시간대가 없으면 적힌 날짜와 시각을 그대로 쓰도록 세계시 기준으로 담는다. */
 export function readDate(value) {
+  if (typeof value === "number") {
+    const millis = Math.trunc(value);
+    if (!(millis >= firstMinute && millis < afterCalendar)) return null;
+    value = new Date(millis).toISOString();
+  }
   const parts = typeof value === "string" && ISO.exec(value);
   if (!parts) return null;
   const [, y, m, d, between, hour, minute, second, fraction, offset, sign, hours, minutes] = parts;
@@ -21,6 +26,11 @@ export function readDate(value) {
   const millis = Number((fraction ?? "").slice(0, 3).padEnd(3, "0"));
   const utc = day.getTime() + ((Number(hour) * 60 + Number(minute) - shift) * 60 + Number(second ?? 0)) * 1000 + millis;
   return { date: new Date(utc), utc, between, second, fraction, offset, shift };
+}
+
+/** 달력 안의 밀리초만 세계시 일시로 쓴다. */
+export function dateValue(value) {
+  return typeof value === "number" ? readDate(value)?.date.toISOString() ?? value : value;
 }
 
 // 국제화 도구가 기원전 1년으로 적는 해를 조회의 연도로 표시한다.

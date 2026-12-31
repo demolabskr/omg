@@ -160,11 +160,16 @@ test("예제 서버와 주고받는 조회가 배포한 스키마에 맞는다",
   await page.goto(`${server}/`);
   const first = new Grid(page);
   await first.settle();
+  await first.element.evaluate((element) => element.setCondition({ key: "orderedOn", op: "onOrAfter", value: "2026-01-01" }));
+  await expect.poll(() => seen.requests.some(({ calendar }) => calendar?.offsets.length > 0)).toBe(true);
+  await first.settle();
   await first.element.evaluate((element) => element.refresh());
   await first.settle();
   await expect.poll(() => seen.results.length).toBe(seen.requests.length);
   expect(seen.requests.length).toBeGreaterThan(3);
   for (const value of seen.requests) expect(fits(request, value), JSON.stringify(value)).toEqual([]);
+  const dated = seen.requests.find(({ calendar }) => calendar);
+  expect(fits(request, { ...dated, calendar: { ...dated.calendar, offsets: [[0]] } })).not.toEqual([]);
   for (const value of seen.results.filter(Boolean)) expect(fits(result, value), JSON.stringify(value).slice(0, 300)).toEqual([]);
   expect(fits(request, { ...seen.requests[0], condition: { all: [], any: [] } })).not.toEqual([]);
   expect(fits(result, { rows: [], total: 3 })).not.toEqual([]);

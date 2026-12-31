@@ -89,10 +89,10 @@
       "expect": {"result":["7","8"]}
     },
     {
-      "name": "글자 2를 선택하면 문자열 2만 남고 수 2는 빠진다.",
+      "name": "글자 2를 고르면 글자와 수가 함께 남는다.",
       "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["2"]},"sort":[]},
       "action": "query",
-      "expect": {"result":["10"]}
+      "expect": {"result":["9","10"]}
     },
     {
       "name": "공백 한 칸만 선택하면 공백 한 칸인 값만 남는다.",
@@ -146,7 +146,7 @@
       "name": "선택값에 공백 한 칸과 글자 7을 적으면 한 칸은 남고 7 앞뒤에 공백이 붙은 값은 빠진다.",
       "input": {"search":"","filters":{},"condition":{"key":"v","op":"in","values":["7"," "]},"sort":[]},
       "action": "query",
-      "expect": {"result":["2","3","9","따로"]}
+      "expect": {"result":["1","2","3","9","따로"]}
     },
     {
       "name": "소문자 true를 고르면 참과 같은 글자가 남는다.",
@@ -185,10 +185,10 @@
       "expect": {"result":["24","50"]}
     },
     {
-      "name": "선택값 1은 글자와 그 글자가 든 배열을 남기고 수 1은 뺀다.",
+      "name": "선택값 1은 글자와 수와 그 글자가 든 배열을 남긴다.",
       "input": {"search":"","filters":{},"condition":{"key":"v","op":"in","values":["1"]},"sort":[]},
       "action": "query",
-      "expect": {"result":["52","53"]}
+      "expect": {"result":["51","52","53"]}
     },
     {
       "name": "한글과 전각 글자와 이모지를 코드 포인트 순으로 이으면 순서와 중복이 다른 두 배열도 맞는다.",

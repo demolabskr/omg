@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::ops::{Bound, RangeBounds};
 
-use crate::calendar::Calendar;
+use crate::calendar::{Calendar, timestamp};
 use crate::condition::{Condition, MAX_DEPTH, MAX_RULES, Op, Rule};
 use crate::run::texts;
 use crate::text::fold_into;
@@ -203,6 +203,17 @@ impl<'a> Test<'a> {
     }
 
     fn matches(&self, value: ValueRef<'_>, buffer: &mut String) -> bool {
+        // 숫자와 빈 값의 판정은 그대로 두고 해당 조건에서만 표기를 읽는다.
+        let written = match (self, value) {
+            (Self::Text(..) | Self::In(_), ValueRef::Number(number)) if number.is_finite() => {
+                Some(crate::run::decimal(number))
+            }
+            (Self::Date(..) | Self::Unreadable(FieldType::Date), ValueRef::Number(number)) => {
+                timestamp(number)
+            }
+            _ => None,
+        };
+        let value = written.as_deref().map_or(value, ValueRef::Text);
         match self {
             Self::Empty => value.is_empty(),
             Self::NotEmpty => !value.is_empty(),

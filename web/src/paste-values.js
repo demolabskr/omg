@@ -77,7 +77,7 @@ export function readClip(column, text, { before = null, locale = "ko", dateLocal
     case "date": {
       const parts = splitDay(trimmed, dateLocale);
       if (!parts || (parts.rest !== "" && clockOf(parts.rest) === null)) return wrong("date");
-      return readInput(editor, parts.day, before);
+      return readInput(editor, parts.day, before, { timeZone });
     }
     case "datetime": {
       const parts = splitDay(trimmed, dateLocale);
