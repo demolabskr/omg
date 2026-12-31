@@ -105,6 +105,8 @@ watermark: {
 
 화면은 범위와 조건만 보낸다. 서버는 `check`와 `loadRows`에서 권한, 볼 수 있는 열, 막은 행과 한도를 **따로** 확인해야 한다. 화면의 확인만으로는 요청을 직접 보내는 사람을 막지 못한다. 예제는 `examples/orders/server/src/print.rs`에 있다.
 
+`check`, `loadRows`와 `send`는 [날짜 조건의 달력](data.md#날짜-조건)을 `query.calendar`에 담는다.
+
 콘텐츠 보안 정책에서 `style-src 'self'`만 허용해도 인쇄된다. 인쇄할 문서의 규칙을 인라인으로 넣지 않는다.
 
 ## 화면에서 이렇게 동작한다
