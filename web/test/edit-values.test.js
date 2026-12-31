@@ -181,11 +181,12 @@ test("일시 편집기는 달력 양 끝의 분을 보이고 범위 밖의 날�
   assert.deepEqual(readInput(editor, "9999-12-31T20:00", before, seoul), saved);
   assert.deepEqual(readClip({ editor }, "9999-12-31T20:00", { before, ...seoul }), saved);
   const york = { timeZone: "America/New_York" };
-  for (const clock of ["00:00", "04:56"]) {
+  for (const [clock, savedClock] of [["00:00", "00:01"], ["04:56", "04:57"]]) {
     const text = "0000-01-01T" + clock;
     const original = "0000-01-02T12:00-04:56";
-    assert.deepEqual(readInput(editor, text, original, york), { value: text + "-04:56" });
-    assert.deepEqual(readClip({ editor }, text, { before: original, ...york }), { value: text + "-04:56" });
+    const saved = { value: "0000-01-01T" + savedClock + "-04:56" };
+    assert.deepEqual(readInput(editor, text, original, york), saved);
+    assert.deepEqual(readClip({ editor }, text, { before: original, ...york }), saved);
   }
   assert.deepEqual(readInput(editor, "0000-01-01T00:00", "0000-01-02T00:00-12:00", utc), { error: "date" });
   assert.deepEqual(readInput(editor, "9999-12-31T23:58", "9999-12-31T22:00+09", utc), { error: "date" });

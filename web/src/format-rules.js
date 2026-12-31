@@ -24,7 +24,7 @@ const isText = (value) => typeof value === "string" && value.trim() !== "";
 function readCompare(when, column, check, path) {
   const type = typeOf(column);
   const { op } = when;
-  check(opsOf(column).includes(op), `${path}.op`);
+  check(op !== "unreadable" && opsOf(column).includes(op), `${path}.op`);
   const result = { op };
   const has = (name) => when[name] !== undefined && when[name] !== null;
   const single = !["in", "empty", "notEmpty"].includes(op);

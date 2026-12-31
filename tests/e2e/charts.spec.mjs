@@ -133,6 +133,25 @@ test("네 자리와 앱의 요소에 두고 크기를 바꿔도 한 번만 눌�
   await expect(page.locator(".omgr-chart")).toHaveCount(0);
 });
 
+test("경계 없는 구간을 고르면 숫자가 든 행만 남는다", async ({ page, server }) => {
+  const own = await make(page, server, '{ rows: orders.map((row, i) => ({ ...row, amount: [12, "12", null, 12][i] ?? null })) }', '{ x: { key: "amount", steps: { percentile: 4 } }, values: [{ key: null, kind: "rows" }] }');
+  await tool(own, "표로 보기").click();
+  await own.locator(".omgr-chart-table button").filter({ hasText: "모든 값" }).click();
+  await expect(own.locator("tbody tr[data-key^=o]")).toHaveCount(2);
+  await expect(own.locator(".omgr-chips")).toContainText("차트에서 고름: 금액 모든 값");
+});
+
+for (const axis of ['{ key: "day", unit: "month" }', '{ key: "amount", steps: { size: 500 } }']) {
+  test(`빈 묶음을 누르면 읽지 못한 값까지 남는다 ${axis}`, async ({ page, server }) => {
+    const own = await make(page, server, `{ rows: orders.map((row, i) => i < 3 ? { ...row, day: [null, "미정", "2026-13-45"][i], amount: [null, "12", false][i] } : row) }`, `{ x: ${axis}, values: [{ key: null, kind: "rows" }] }`);
+    await tool(own, "표로 보기").click();
+    const empty = own.locator(".omgr-chart-table tr").filter({ hasText: "(빈 값)" });
+    await expect(empty).toContainText("3");
+    await empty.getByRole("button").click();
+    await expect(own.locator("tbody tr[data-key^=o]")).toHaveCount(3);
+  });
+}
+
 test("막대를 더하고 빼면 표가 좁혀지고 표에서 고른 행의 막대가 강조된다", async ({ page, server }) => {
   const own = await make(page, server, "{}", '{ x: "region", order: "asc" }');
   const bar = (name) => own.locator(".omgr-chart-table").locator("button", { hasText: name });
@@ -518,4 +537,35 @@ test("그리다가 난 오류는 통신 오류로 알리지 않는다", async ({
   });
   await expect.poll(() => run(page, () => told.filter(([name]) => name === "other"))).toEqual([["other", "HANDLER_FAILED"]]);
   await expect(bars(own).first()).toBeVisible();
+});
+
+test("빈 묶음과 다른 달을 함께 고르고 빈 묶음만 뺀다", async ({ page, server }) => {
+  const own = await make(page, server, '{ rows: orders.map((row, i) => ({ ...row, day: i < 3 ? [null, "미정", "2026-07-01"][i] : "2026-08-01" })) }', '{ x: { key: "day", unit: "month" } }');
+  await tool(own, "표로 보기").click();
+  const buttons = own.locator(".omgr-chart-table button");
+  const empty = buttons.filter({ hasText: "(빈 값)" });
+  const july = buttons.filter({ hasText: /7월|2026-07/ });
+  const selected = () => run(page, () => told.filter(([name]) => name === "select").at(-1)?.[1].items.map(({ x }) => x).sort());
+  await empty.click();
+  await expect.poll(() => total(page)).toContain("2건");
+  await july.click();
+  await expect.poll(() => total(page)).toContain("3건");
+  await expect.poll(selected).toEqual(["2026-07", null]);
+  await expect(empty).toHaveAttribute("aria-pressed", "true");
+  await expect(july).toHaveAttribute("aria-pressed", "true");
+  await empty.click();
+  await expect.poll(() => total(page)).toContain("1건");
+  await expect.poll(selected).toEqual(["2026-07"]);
+  await expect(empty).toHaveAttribute("aria-pressed", "false");
+  await expect(july).toHaveAttribute("aria-pressed", "true");
+  await run(page, () => chart.select([{ x: null }, { x: "2026-07" }]));
+  await expect.poll(selected).toEqual(["2026-07", null]);
+  await expect.poll(() => total(page)).toContain("3건");
+});
+
+test("서울 날짜로 이 값과 같은 것을 찾으면 기준 행이 남는다", async ({ page, server }) => {
+  const own = await make(page, server, '{ region: { timeZone: "Asia/Seoul" }, rows: orders.map((row, i) => i ? row : { ...row, day: "2026-07-01T23:30Z" }) }', '{ x: "region" }');
+  expect(await run(page, () => grid.runCommand("filterByValue", { key: "o1", column: "day" }))).toBe(true);
+  await expect.poll(() => total(page)).toContain("1건");
+  await expect(own.locator("tbody tr[data-key=o1]")).toBeVisible();
 });

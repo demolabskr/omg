@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { chipsOf, describe } from "../src/chips.js";
 import {
+  opsOf,
+  needsValue,
   blankRule,
   changeColumn,
   labelOf,
@@ -14,7 +16,7 @@ import {
   toCondition,
   toTree,
 } from "../src/condition-model.js";
-import { createTranslator } from "../src/messages.js";
+import { createTranslator, MESSAGES } from "../src/messages.js";
 import { CONDITION_MESSAGES } from "../src/messages-conditions.js";
 
 const columns = [
@@ -33,8 +35,8 @@ const columns = [
 ];
 const byKey = new Map(columns.map((column) => [column.key, column]));
 const without = (...keys) => new Map([...byKey].filter(([key]) => !keys.includes(key)));
-const ko = createTranslator(CONDITION_MESSAGES.ko, "ko");
-const en = createTranslator(CONDITION_MESSAGES.en, "en");
+const ko = createTranslator(MESSAGES.ko, "ko");
+const en = createTranslator(MESSAGES.en, "en");
 const say = (rule) => describe(rule, columns, ko, "ko");
 const row = (values) => ({ ...blankRule(), ...values });
 
@@ -43,6 +45,16 @@ const pen = { key: "category", op: "in", values: ["pen"] };
 const many = { key: "quantity", op: "gte", value: 3 };
 const sent = { key: "shipped", op: "notEmpty" };
 const order = { all: [{ any: [book, pen] }, many, sent] };
+
+test("숫자와 날짜에서 읽지 못한 값을 입력 없이 고른다", () => {
+  for (const column of columns) assert.equal(opsOf(column).includes("unreadable"), ["number", "date"].includes(column.type));
+  assert.equal(needsValue("unreadable"), false);
+  const rule = { key: "ordered", op: "unreadable" };
+  const condition = { any: [{ key: "ordered", op: "empty" }, rule] };
+  assert.deepEqual(toCondition(toTree(condition, byKey).root, byKey), { condition, errors: [] });
+  assert.equal(say(rule), "주문일 읽지 못한 값");
+  assert.equal(describe(rule, columns, en, "en"), "주문일 is unreadable");
+});
 
 test("두 언어의 문구 키가 같다", () => {
   assert.deepEqual(Object.keys(CONDITION_MESSAGES.en).sort(), Object.keys(CONDITION_MESSAGES.ko).sort());
@@ -193,4 +205,31 @@ test("볼 수 없는 열의 조건은 제목과 값을 드러내지 않는다", 
   const chips = chipsOf({ filters, condition: { all: [many, sent] }, visible }, columns, ko, "ko");
   assert.deepEqual(chips.map(({ hidden }) => hidden), [true, false, true, false]);
   assert.doesNotMatch(JSON.stringify(chips), /분류|도서|수량|3 이상/);
+});
+
+test("차트의 빈 묶음은 칩에서 한 항목으로 센다", () => {
+  const any = [{ key: "ordered", op: "empty" }, { key: "ordered", op: "unreadable" }];
+  const text = (focus) => chipsOf({ focus }, columns, ko, "ko")[0].text;
+  assert.equal(text({ any }), "차트에서 고름: 주문일 (빈 값)");
+  assert.equal(chipsOf({ focus: { any } }, columns, en, "en")[0].text, "Picked in chart: 주문일 (blank)");
+  assert.equal(text({ any: [...any, { key: "ordered", op: "equals", value: "2026-07-01" }] }), "차트에서 고른 항목 2개");
+  assert.equal(text({ all: [{ key: "customer", op: "in", values: ["가람"] }, { any }] }), "차트에서 고름: 고객 가람, 주문일 (빈 값)");
+});
+
+test("경계 없는 구간은 두 언어로 묶음 이름을 쓴다", () => {
+  const focus = { key: "quantity", op: "gte", value: -Number.MAX_VALUE };
+  assert.equal(chipsOf({ focus }, columns, ko, "ko")[0].text, "차트에서 고름: 수량 모든 값");
+  assert.equal(chipsOf({ focus }, columns, en, "en")[0].text, "Picked in chart: 수량 All values");
+});
+
+test("차트 칩은 각 묶음에서 고른 계열 수를 더한다", () => {
+  const text = (focus) => chipsOf({ focus: normalize(focus) }, columns, ko, "ko")[0].text;
+  const region = (value) => ({ key: "customer", op: "in", values: [value] });
+  const series = (...values) => ({ key: "category", op: "in", values });
+  const empty = { key: "category", op: "empty" };
+  const range = [{ key: "quantity", op: "gte", value: 10 }, { key: "quantity", op: "lt", value: 20 }];
+  assert.equal(text({ any: [{ all: [region("서울"), series("book", "pen")] }, { all: [region("부산"), series("book")] }] }), "차트에서 고른 항목 3개");
+  assert.equal(text({ any: [{ all: [...range, series("book")] }, { all: [region("부산"), { any: [series("book"), empty] }] }] }), "차트에서 고른 항목 3개");
+  assert.equal(text({ all: [...range, series("book", "pen")] }), "차트에서 고른 항목 2개");
+  assert.equal(text(empty), "차트에서 고름: 분류 값 없음");
 });

@@ -34,6 +34,7 @@ string_enum! {
         In => "in",
         Empty => "empty",
         NotEmpty => "notEmpty",
+        Unreadable => "unreadable",
     }
 }
 

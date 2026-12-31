@@ -1,5 +1,6 @@
 // 집계한 결과를 그릴 자료로 바꾸고, 고른 항목을 표의 조건으로 바꾼다. DOM과 차트 엔진은 모른다.
 
+import { focusItems, normalize } from "./condition-model.js";
 import { periodOf } from "./dates.js";
 import { byText, groupText, wireBy } from "./group-text.js";
 import { adds, isRound, MAX_ROWS, MAX_SERIES, mayStack } from "./options-chart.js";
@@ -159,7 +160,10 @@ export function autoTitle({ x, series, values }, view) {
 function rulesOf(by, token, column, calendar) {
   const { key } = by;
   if (token === OTHERS) return null;
-  if (token === null) return [{ key, op: "empty" }];
+  if (token === null) {
+    const empty = { key, op: "empty" };
+    return by.unit || by.steps ? [{ any: [empty, { key, op: "unreadable" }] }] : [empty];
+  }
   if (by.unit) {
     const period = periodOf(by.unit, token, calendar);
     return period && [period[0] === period[1] ? { key, op: "equals", value: period[0] } : { key, op: "between", value: period[0], to: period[1] }];
@@ -167,10 +171,28 @@ function rulesOf(by, token, column, calendar) {
   if (by.steps) {
     const [from, to] = token.split("..");
     const rules = [...(from === "" ? [] : [{ key, op: "gte", value: Number(from) }]), ...(to === "" ? [] : [{ key, op: "lt", value: Number(to) }])];
-    return rules.length > 0 ? rules : [{ key, op: "notEmpty" }];
+    // 경계가 하나도 없을 때도 숫자로 읽은 값만 고른다.
+    return rules.length > 0 ? rules : [{ key, op: "gte", value: -Number.MAX_VALUE }];
   }
-  if (column.type === "number") return [{ key, op: "equals", value: Number(token) }];
+  // 날짜 조건은 시각이 다른 원문도 같은 날로 본다.
+  if (column.type === "date") return null;
+  if (column.type === "number") {
+    const value = Number(token);
+    // 숫자처럼 보이는 글자도 원본 토큰일 수 있어 숫자의 표기와 견준다.
+    return Number.isFinite(value) && decimalOf(value) === token ? [{ key, op: "equals", value }] : null;
+  }
   return [{ key, op: "in", values: [token] }];
+}
+
+// 엔진은 지수를 쓰지 않고 소수점을 옮겨 적는다.
+function decimalOf(value) {
+  const [base, exponent] = String(Math.abs(value)).split("e");
+  if (!exponent) return String(value);
+  const digits = base.replace(".", "");
+  const point = Number(exponent) + 1;
+  const sign = value < 0 ? "-" : "";
+  if (point <= 0) return sign + "0." + "0".repeat(-point) + digits;
+  return sign + digits.padEnd(point, "0");
 }
 
 /** 그 축의 항목으로 표를 좁힐 수 있는지 */
@@ -196,7 +218,7 @@ export function focusOf(keys, { x, series }, { columnsByKey, calendar }) {
   const picked = keys.map(readKey);
   if (!series) {
     const list = picked.map((item) => read(x, item.x));
-    return list.includes(null) ? null : either(list);
+    return list.includes(null) ? null : normalize(either(list));
   }
   const byX = new Map();
   for (const item of picked) {
@@ -207,7 +229,7 @@ export function focusOf(keys, { x, series }, { columnsByKey, calendar }) {
     const parts = [read(x, items[0].x), ...[items.map((item) => read(series, item.series))].map((rules) => (rules.includes(null) ? null : either(rules)))];
     return parts.includes(null) ? null : { all: parts };
   });
-  return list.includes(null) ? null : list.length === 1 ? list[0] : { any: list };
+  return list.includes(null) ? null : normalize({ any: list });
 }
 
 /** 견주기 위해 이름과 순서를 맞춘 글자 */
@@ -219,14 +241,15 @@ export function signOf(rule) {
 
 /** `focusOf`를 거꾸로 푼다. `keys`의 일부로 그 조건을 만들 수 없으면 빈 배열이다. */
 export function picksOf(focus, keys, chart, context) {
-  const parts = (focus.any ?? [focus]).flatMap((part) => (part.op === "in" ? part.values.map((value) => ({ ...part, values: [value] })) : [part]));
+  const choices = (rule) => focusItems(rule).flatMap((item) => item?.op === "in" ? item.values.map((value) => ({ ...item, values: [value] })) : [item]);
+  const parts = chart.series ? focus?.any ?? [focus] : choices(focus);
   const wanted = new Set(parts.flatMap((part) => {
     const rules = chart.series && part.all;
     if (!rules) return [part];
-    const [x, ...rest] = rules;
-    const [last] = rest;
-    const each = (last?.any ?? [last]).flatMap((rule) => (rule?.op === "in" ? rule.values.map((value) => ({ ...rule, values: [value] })) : [rule]));
-    return each.map((rule) => ({ all: [x, rule] }));
+    // 양쪽 경계가 있는 구간도 정리하면 두 조건이 같은 층에 놓인다.
+    const last = rules.at(-1);
+    if (!last?.any && last?.op !== "in") return [part];
+    return choices(last).map((rule) => normalize({ all: [...rules.slice(0, -1), rule] }));
   }).map(signOf));
   const found = keys.filter((key) => wanted.has(signOf(focusOf([key], chart, context))));
   return found.length > 0 && signOf(focusOf(found, chart, context)) === signOf(focus) ? found : [];

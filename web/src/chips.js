@@ -1,6 +1,6 @@
 // 적용한 조건 표시줄. 괄호와 그리고/또는까지 글자로 보여 실제 논리식과 같게 읽힌다.
 
-import { labelOf, normalize, typeOf } from "./condition-model.js";
+import { focusItems, labelOf, normalize, typeOf } from "./condition-model.js";
 import { button, h } from "./dom.js";
 
 function formatValue(value, type, locale) {
@@ -28,11 +28,27 @@ export function describe(rule, columns, t, locale) {
   });
 }
 
+function focusCount(rule) {
+  if (rule.any) {
+    // focusItems가 빈 값과 읽지 못한 값을 한 쌍으로 묶는다.
+    return focusItems(rule).reduce((sum, item) => sum + (item.any ? 1 : focusCount(item)), 0);
+  }
+  if (rule.all) return rule.all.reduce((product, item) => product * focusCount(item), 1);
+  return rule.op === "in" ? rule.values.length : 1;
+}
+
 /** 차트에서 고른 항목. 여럿이면 개수만 적는다. */
 function focusText(focus, columns, t, locale) {
-  if (focus.any) return t("chipFocusMany", { count: focus.any.length });
-  if (focus.op === "in" && focus.values.length > 1) return t("chipFocusMany", { count: focus.values.length });
-  const value = (focus.all ?? [focus]).map((rule) => describe(rule, columns, t, locale)).join(", ");
+  const total = focusCount(focus);
+  if (total > 1) return t("chipFocusMany", { count: total });
+  const value = (focus.all ?? [focus]).map((rule) => {
+    const item = rule.any?.[0] ?? rule;
+    const column = columns.find(({ key }) => key === item.key);
+    if (!column) return t("conditionHidden");
+    if (rule.any) return `${column.title} ${t("groupEmpty")}`;
+    if (item.op === "gte" && item.value === -Number.MAX_VALUE) return `${column.title} ${t("groupStepAll")}`;
+    return describe(item, columns, t, locale);
+  }).join(", ");
   return t("chipFocus", { value });
 }
 

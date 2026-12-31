@@ -20,6 +20,7 @@ pub(crate) enum Matcher<'a> {
 pub(crate) enum Test<'a> {
     Empty,
     NotEmpty,
+    Unreadable(FieldType),
     Text(TextTest, String),
     Number(Bound<f64>, Bound<f64>),
     /// 달력을 주면 시간대가 적힌 값을 그 시간대의 날짜로 바꿔 견준다.
@@ -112,7 +113,9 @@ impl<'a> Test<'a> {
                 FieldType::Text | FieldType::Number | FieldType::Date
             ),
             Op::Gte | Op::Lte | Op::Gt | Op::Lt => field.kind == FieldType::Number,
-            Op::Between => matches!(field.kind, FieldType::Number | FieldType::Date),
+            Op::Between | Op::Unreadable => {
+                matches!(field.kind, FieldType::Number | FieldType::Date)
+            }
             Op::OnOrBefore | Op::OnOrAfter => field.kind == FieldType::Date,
             Op::In => matches!(
                 field.kind,
@@ -123,7 +126,7 @@ impl<'a> Test<'a> {
             return Err(".op".into());
         }
         // 쓰지 않을 값이 있으면 조건을 잘못 만든 것이다. 조용히 무시하지 않는다.
-        let takes_value = !matches!(rule.op, Op::Empty | Op::NotEmpty | Op::In);
+        let takes_value = !matches!(rule.op, Op::Empty | Op::NotEmpty | Op::Unreadable | Op::In);
         for (extra, path) in [
             (rule.value.is_some() && !takes_value, ".value"),
             (rule.to.is_some() && rule.op != Op::Between, ".to"),
@@ -140,6 +143,7 @@ impl<'a> Test<'a> {
         match rule.op {
             Op::Empty => Ok(Self::Empty),
             Op::NotEmpty => Ok(Self::NotEmpty),
+            Op::Unreadable => Ok(Self::Unreadable(field.kind)),
             Op::In => Self::one_of(rule, field),
             _ => match field.kind {
                 FieldType::Number => {
@@ -204,6 +208,11 @@ impl<'a> Test<'a> {
             Self::NotEmpty => !value.is_empty(),
             Self::Text(TextTest::NotContains, _) if value.is_empty() => true,
             _ if value.is_empty() => false,
+            Self::Unreadable(kind) => match (kind, value) {
+                (FieldType::Date, ValueRef::Text(text)) => stored_date(text).is_none(),
+                (FieldType::Number, ValueRef::Number(_)) => false,
+                _ => true,
+            },
             Self::Text(test, wanted) => {
                 if !matches!(value, ValueRef::Text(_) | ValueRef::List(_)) {
                     return false;

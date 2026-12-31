@@ -66,6 +66,7 @@ export const CONDITION_MESSAGES = {
     "op.in": "다음 중 하나",
     "op.empty": "값 없음",
     "op.notEmpty": "값 있음",
+    "op.unreadable": "읽지 못한 값",
 
     "rule.contains": "{title} ‘{value}’ 포함",
     "rule.equals": "{title} ‘{value}’ 일치",
@@ -86,6 +87,7 @@ export const CONDITION_MESSAGES = {
     "rule.inChildren": "{title} {value}(하위 부서 포함)",
     "rule.empty": "{title} 값 없음",
     "rule.notEmpty": "{title} 값 있음",
+    "rule.unreadable": "{title} 읽지 못한 값",
 
     chipArea: "적용한 조건",
     chipSearch: "검색어 ‘{value}’",
@@ -161,6 +163,7 @@ export const CONDITION_MESSAGES = {
     "op.in": "is one of",
     "op.empty": "has no value",
     "op.notEmpty": "has a value",
+    "op.unreadable": "is unreadable",
 
     "rule.contains": "{title} contains “{value}”",
     "rule.equals": "{title} equals “{value}”",
@@ -181,6 +184,7 @@ export const CONDITION_MESSAGES = {
     "rule.inChildren": "{title}: {value} (including sub-departments)",
     "rule.empty": "{title} has no value",
     "rule.notEmpty": "{title} has a value",
+    "rule.unreadable": "{title} is unreadable",
 
     chipArea: "Applied conditions",
     chipSearch: "Search “{value}”",

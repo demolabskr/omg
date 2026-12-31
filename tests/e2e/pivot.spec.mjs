@@ -104,6 +104,18 @@ test("행마다 계산한 필드는 여느 숫자처럼 집계한다", async ({ 
 
 const SPOTS = [[SEOUL, BOOKS, 3], [SEOUL, "v:[]:0", 5], ["total", BOOKS, 4], ["total", "v:[]:0", 10]];
 
+test("월별 빈 묶음의 원본에는 날짜를 읽지 못한 행도 들어간다", async ({ page, server }) => {
+  const own = await make(page, server, `{
+    fields: [{ key: "day", title: "주문일", type: "date" }],
+    rows: [null, "미정", "2026-13-45", "2026-07-01T99:99Z"].map((day, id) => ({ id: String(id), day })),
+    pivot: { rows: [{ key: "day", unit: "month" }], values: [{ kind: "rows" }] }
+  }`);
+  const empty = table(own).locator("tbody tr[data-key]").filter({ hasText: "(빈 값)" });
+  await expect(empty).toContainText("3");
+  await empty.locator("td[data-focus^='cell:']").last().click();
+  await expect(own.locator(".omgr-pivot-source tbody tr[data-key]")).toHaveCount(3);
+});
+
 for (const how of ["modal", "replace", "below"]) {
   test(`원본 보기 ${how}: 교차 셀과 합계의 원본 범위`, async ({ page, server }) => {
     const own = await open(page, server, `small&open=${how}`);

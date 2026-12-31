@@ -4,6 +4,8 @@ import { opsOf, typeOf } from "./condition-model.js";
 import { OmgrError } from "./core.js";
 import { isHeadingKey } from "./group-text.js";
 import { CHART } from "./link.js";
+import { calendarTime, readDate } from "./dates.js";
+import { wall } from "./region.js";
 
 const itemOf = (view, key) => view.columns.snapshot.items.find((item) => item.kind === "column" && item.key === key);
 /** 볼 수 있고 화면에 놓인 열 */
@@ -47,7 +49,7 @@ const rowPin = (side) => ({
 });
 
 /** 지금 조건에 «이 값과 같은 것»을 더한다. 조건으로 만들 수 없는 값이면 null이다. */
-export function valueRule(column, value) {
+export function valueRule(column, value, { local, region }) {
   const { key } = column;
   if (value === null || value === undefined || value === "" || (Array.isArray(value) && value.length === 0)) return { key, op: "empty" };
   if (Array.isArray(value)) return opsOf(column).includes("in") && value.every((item) => typeof item === "string") ? { key, op: "in", values: [...value] } : null;
@@ -55,8 +57,11 @@ export function valueRule(column, value) {
   if (type === "number") return Number.isFinite(value) ? { key, op: "equals", value } : null;
   if (typeof value !== "string" && typeof value !== "number") return null;
   if (type === "date") {
-    const day = /^\d{4}-\d{2}-\d{2}/.exec(String(value))?.[0];
-    return day ? { key, op: "equals", value: day } : null;
+    const day = String(value).slice(0, 10);
+    if (!readDate(day) || /[0-9]/.test(value[10])) return null;
+    const parsed = readDate(value);
+    const date = local && parsed?.offset ? new Date(calendarTime(wall(parsed.utc, region?.timeZone))).toISOString().slice(0, 10) : day;
+    return { key, op: "equals", value: date };
   }
   if (opsOf(column)[0] === "in") return { key, op: "in", values: [String(value)] };
   return { key, op: "equals", value: String(value) };
@@ -65,7 +70,7 @@ export function valueRule(column, value) {
 function ruleAt(view, at) {
   const column = shown(view, at);
   const row = at.key === null || isHeadingKey(at.key) ? undefined : view.rows.rowOf(at.key);
-  return column?.filterable && row ? valueRule(column, row[at.column]) : null;
+  return column?.filterable && row ? valueRule(column, row[at.column], view.options) : null;
 }
 
 const readable = (view) => view.snapshot.status !== "denied";

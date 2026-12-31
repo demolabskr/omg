@@ -8,8 +8,8 @@ export const MAX_DEPTH = 5;
 const COMMON = ["empty", "notEmpty"];
 const OPS = {
   text: ["contains", "equals", "startsWith", "endsWith", "notContains"],
-  number: ["gte", "lte", "gt", "lt", "between", "equals"],
-  date: ["between", "onOrBefore", "onOrAfter", "equals"],
+  number: ["gte", "lte", "gt", "lt", "between", "equals", "unreadable"],
+  date: ["between", "onOrBefore", "onOrAfter", "equals", "unreadable"],
   select: ["in"],
   user: ["in"],
   org: ["in"],
@@ -18,7 +18,7 @@ const OPS = {
 export const typeOf = (column) => (Object.hasOwn(OPS, column.type ?? "") ? column.type : "text");
 /** 열에서 쓸 수 있는 방식. 첫 번째가 기본값이다. */
 export const opsOf = (column) => [...OPS[typeOf(column)], ...COMMON];
-export const needsValue = (op) => !COMMON.includes(op);
+export const needsValue = (op) => op !== "unreadable" && !COMMON.includes(op);
 
 export const blankRule = () => ({ key: "", op: "", value: "", to: "", values: [], includeChildren: false, path: null });
 export const isBlank = (rule) => rule.key === "";
@@ -74,6 +74,15 @@ const compose = (node) => (node?.items ? { [node.join]: node.items.map(compose) 
 /** 규약의 정리. 위치 배열은 이 결과를 기준으로 한다. */
 export function normalize(condition) {
   return condition ? compose(tidy(parse(condition, (rule) => rule))) : null;
+}
+
+/** 차트의 빈 묶음은 같은 열의 두 조건을 한 항목으로 읽는다. */
+export function focusItems(rule) {
+  if (!rule?.any) return [rule];
+  const empty = rule.any.find((item) => item.op === "empty");
+  const unreadable = empty && rule.any.find((item) => item.key === empty.key && item.op === "unreadable");
+  if (!unreadable) return rule.any;
+  return rule.any.filter((item) => item !== unreadable).map((item) => item === empty ? { any: [empty, unreadable] } : item);
 }
 
 /** 묶음 안의 줄을 화면 순서대로 모은다. */

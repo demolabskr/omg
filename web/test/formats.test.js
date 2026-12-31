@@ -61,6 +61,7 @@ test("잘못된 규칙은 위치와 함께 거절한다", () => {
     [[rule("a", { column: "name" })], "formats[0].when.op"],
     [[rule("a", { when: { op: "gte", value: "10" } })], "formats[0].when.value"],
     [[rule("a", { when: { op: "between", value: 5, to: 1 } })], "formats[0].when.to"],
+    [[rule("a", { column: "due", when: { op: "unreadable" } })], "formats[0].when.op"],
     [[rule("a", { column: "due", when: { op: "equals", value: "2026-02-30" } })], "formats[0].when.value"],
     [[rule("a", { column: "name", when: { top: 3 } })], "formats[0].when.top"],
     [[rule("a", { when: { top: 0 } })], "formats[0].when.top"],

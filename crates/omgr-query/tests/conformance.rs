@@ -150,7 +150,7 @@ fn condition(input: &Json) -> Check<Condition> {
 }
 
 fn calendar(value: &Json) -> Check<Calendar> {
-    fields(value, &["offsets"], &[])?;
+    fields(value, &["offsets"], &["repeatFrom"])?;
     let mut offsets = Vec::new();
     for pair in common::array(&value["offsets"])? {
         let [start, offset] = common::array(pair)? else {
@@ -169,6 +169,12 @@ fn calendar(value: &Json) -> Check<Calendar> {
     }
     Ok(Calendar {
         offsets,
+        repeat_from: value
+            .get("repeatFrom")
+            .map(common::integer)
+            .transpose()?
+            .map(i32::try_from)
+            .transpose()?,
         ..Calendar::default()
     })
 }
