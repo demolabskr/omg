@@ -24,7 +24,7 @@ window.jobs = connect();`;
 async function open(page, server, code, before = "") {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([before, code]) => {
-    window.omgr = await import("omgr");
+    window.omgr = await import("omg");
     document.body.innerHTML = '<main id="box"></main><main id="more"></main>';
     for (const box of document.querySelectorAll("main")) Object.assign(box.style, { width: "1000px", maxWidth: "none", margin: 0 });
     new Function(before)();

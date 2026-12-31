@@ -3,6 +3,9 @@
 //! 로그는 남기지 않는다. 검색어, 행 값과 요청 키가 기록에 남을 경로를 만들지 않기 위해서다.
 //! 감사 기록(`/api/audit`)에도 정한 항목만 받고 셀 값은 담지 않는다.
 
+#[macro_use]
+mod string_enum;
+
 mod access;
 mod api;
 mod audit;

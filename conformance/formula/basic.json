@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "description": "행과 열의 순서로 주소를 정하고 각 사례를 같은 표에서 시작한다.",
+  "data": {
+    "columns": [
+      { "key": "quantity", "title": "수량" },
+      { "key": "price", "title": "단가" },
+      { "key": "amount", "title": "금액" },
+      { "key": "answer", "title": "답" },
+      {
+        "key": "exact",
+        "title": "십진수",
+        "numeric": { "decimal": true }
+      }
+    ],
+    "rows": [
+      {
+        "id": "r1",
+        "quantity": 2,
+        "price": 3,
+        "amount": { "empty": true },
+        "answer": { "empty": true },
+        "exact": { "empty": true }
+      },
+      {
+        "id": "r2",
+        "quantity": 3,
+        "price": 20,
+        "amount": "글자",
+        "answer": { "empty": true },
+        "exact": { "empty": true }
+      },
+      {
+        "id": "r3",
+        "quantity": 5,
+        "price": 30,
+        "amount": { "empty": true },
+        "answer": { "integer": "9007199254740993" },
+        "exact": { "empty": true }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "열 키로 같은 행의 수량과 단가를 곱하고 A열 세 행을 더한다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "amount", "formula": "=quantity*price" },
+          { "row": "r1", "column": "answer", "formula": "=SUM(A1:A3)" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "amount" },
+          { "row": "r1", "column": "answer" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "result": [
+          { "row": "r1", "column": "amount", "value": 6 },
+          { "row": "r1", "column": "answer", "value": 10 }
+        ]
+      }
+    },
+    {
+      "name": "0.1과 0.2를 실수와 십진수로 더한다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "answer", "formula": "=0.1+0.2" },
+          { "column": "exact", "formula": "=0.1+0.2" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "answer" },
+          { "row": "r2", "column": "exact" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "result": [
+          { "row": "r1", "column": "answer", "value": 0.30000000000000004 },
+          {
+            "row": "r2",
+            "column": "exact",
+            "value": { "decimal": "0.30" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "글자와 수를 구분하고 큰 정수도 그대로 읽는다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "answer", "formula": "=\"3\"" },
+          { "row": "r2", "column": "answer", "formula": "=3" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "answer" },
+          { "row": "r2", "column": "answer" },
+          { "row": "r3", "column": "answer" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "result": [
+          { "row": "r1", "column": "answer", "value": "3" },
+          { "row": "r2", "column": "answer", "value": 3 },
+          { "row": "r3", "column": "answer", "value": { "integer": "9007199254740993" } }
+        ]
+      }
+    },
+    {
+      "name": "0으로 나눈 셀에만 오류가 남는다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "answer", "formula": "=1/0" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "answer" },
+          { "row": "r1", "column": "quantity" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "result": [
+          {
+            "row": "r1",
+            "column": "answer",
+            "value": { "error": "#DIV/0!" }
+          },
+          { "row": "r1", "column": "quantity", "value": 2 }
+        ]
+      }
+    },
+    {
+      "name": "세 셀이 서로를 참조하면 모두 순환 오류다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "price", "formula": "=A1+1" },
+          { "row": "r1", "column": "amount", "formula": "=B1+1" },
+          { "row": "r1", "column": "quantity", "formula": "=C1" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "quantity" },
+          { "row": "r1", "column": "price" },
+          { "row": "r1", "column": "amount" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "result": [
+          {
+            "row": "r1",
+            "column": "quantity",
+            "value": { "error": "#CIRC!" }
+          },
+          {
+            "row": "r1",
+            "column": "price",
+            "value": { "error": "#CIRC!" }
+          },
+          {
+            "row": "r1",
+            "column": "amount",
+            "value": { "error": "#CIRC!" }
+          }
+        ]
+      }
+    },
+    {
+      "name": "덧셈의 오른쪽 값이 빠져 식을 읽지 못한다.",
+      "input": {
+        "formulas": [
+          { "row": "r1", "column": "answer", "formula": "=1+" }
+        ],
+        "cells": [
+          { "row": "r1", "column": "answer" }
+        ]
+      },
+      "action": "calculate",
+      "expect": {
+        "error": {
+          "code": "FORMULA_INVALID",
+          "path": { "row": "r1", "column": "answer" },
+          "kind": "missingValue",
+          "start": 3,
+          "end": 3
+        }
+      }
+    },
+    {
+      "name": "절댓값 함수의 인수가 둘이면 필요한 인수 개수를 알린다.",
+      "input": {
+        "formulas": [{ "row": "r1", "column": "answer", "formula": "=ABS(1,2)" }],
+        "cells": [{ "row": "r1", "column": "answer" }]
+      },
+      "action": "calculate",
+      "expect": {
+        "error": {
+          "code": "FORMULA_INVALID",
+          "path": { "row": "r1", "column": "answer" },
+          "kind": "argumentCount",
+          "detail": { "function": "ABS", "least": 1, "most": 1 },
+          "start": 1,
+          "end": 9
+        }
+      }
+    }
+  ]
+}

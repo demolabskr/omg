@@ -597,3 +597,28 @@ fn a_list_stays_a_list_in_json_and_is_joined_elsewhere() {
     let bytes = write(source, json!({"format": "xlsx"})).unwrap();
     assert_eq!(cells(&read(&bytes, json!({})).unwrap())[0], ["a", "v1, v2"]);
 }
+
+#[test]
+fn 제이슨_오류_자리는_표지를_뺀_뒤의_바이트로_센다() {
+    use omgr_file::{Format, ReadOptions};
+    let options = ReadOptions {
+        format: Some(Format::Json),
+        ..ReadOptions::default()
+    };
+    let limits = Limits {
+        text: 3,
+        ..Limits::default()
+    };
+    for (text, code) in [
+        (r#"[{"가":!}]"#, ErrorCode::JsonInvalid),
+        (r#"[{"가":"가나다라"}]"#, ErrorCode::TooLarge),
+    ] {
+        let bytes: Vec<_> = std::iter::once(0xfeff_u16)
+            .chain(text.encode_utf16())
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        let error = omgr_file::read(&bytes, &options, &limits).unwrap_err();
+        assert_eq!(error.code, code);
+        assert_eq!(error.at.unwrap().offset, Some(r#"[{"가":"#.len()));
+    }
+}

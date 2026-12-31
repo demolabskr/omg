@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "description": "글자와 배열의 항목을 소문자로 바꿔 포함 여부와 전체 또는 양 끝을 견준다.",
+  "data": {
+    "columns": [
+      {"key":"name","type":"text"}
+    ],
+    "rows": [
+      {"id":"1","name":"Apple 상자"},
+      {"id":"2","name":"apple"},
+      {"id":"3","name":"사과 Pineapple"},
+      {"id":"4","name":"배"},
+      {"id":"5","name":"배 상자"},
+      {"id":"6","name":""},
+      {"id":"7","name":["배","Apple"]},
+      {"id":"8","name":"APPLE "},
+      {"id":"9","name":"apple상자"},
+      {"id":"10","name":"ＡＰＰＬＥ"},
+      {"id":"11","name":"ΟΣ"},
+      {"id":"12","name":7},
+      {"id":"13","name":"7"},
+      {"id":"14","name":" "},
+      {"id":"15","name":true},
+      {"id":"16","name":null},
+      {"id":"17","name":[]},
+      {"id":"18","name":["",""]},
+      {"id":"19","name":["","7"]},
+      {"id":"20","name":false},
+      {"id":"21","name":0},
+      {"id":"22","name":"true"},
+      {"id":"23","name":["긴급","Export"]},
+      {"id":"24","name":["정기"]},
+      {"id":"25","name":["Export","긴급"]},
+      {"id":"26","name":"긴급"},
+      {"id":"27","name":["긴급","Export","긴급"]},
+      {"id":"28","name":["긴급","Export","기타"]},
+      {"id":"29","name":["긴","급"]},
+      {"id":"30","name":["Export","정기"]},
+      {"id":"31","name":" A "},
+      {"id":"32","name":" A"},
+      {"id":"33","name":"A "},
+      {"id":"34","name":"A"},
+      {"id":"35","name":"ㅅㅈ"},
+      {"id":"36","name":"가 나"},
+      {"id":"37","name":"가나"},
+      {"id":"38","name":["apple","상자"]},
+      {"id":"39","name":["가 ","나"]},
+      {"id":"40","name":"가  나"},
+      {"id":"41","name":["배","다른 과일"]},
+      {"id":"42","name":["배","긴급"]},
+      {"id":"43","name":"다음Export"},
+      {"id":"44","name":"긴급 알림"},
+      {"id":"45","name":"ος"},
+      {"id":"46","name":["가","나"]},
+      {"id":"47","name":["나","다"]},
+      {"id":"48","name":["급","긴"]},
+      {"id":"49","name":"apple  상자"},
+      {"id":"50","name":"사자"},
+      {"id":"51","name":"상자 뒤"},
+      {"id":"52","name":" 7"},
+      {"id":"53","name":"7 "},
+      {"id":"54","name":"Apple  상자"},
+      {"id":"55","name":["앞","Apple"]},
+      {"id":"56","name":["상자","과일"]},
+      {"id":"57","name":"apple 큰 상자"},
+      {"id":"58","name":"Apple상자"},
+      {"id":"59","name":"  "},
+      {"id":"60","name":["상자","추가"]},
+      {"id":"61","name":"긴급상자"},
+      {"id":"62","name":["긴급","후속"]},
+      {"id":"63","name":"가"},
+      {"id":"64","name":["상자","배"]},
+      {"id":"65","name":["배","Apple 상자"]},
+      {"id":"66","name":"7번"},
+      {"id":"67","name":" apple 상자 "},
+      {"id":"점 있는 대문자","name":"\u0130"},
+      {"id":"소문자","name":"i"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "포함은 낱말 가운데와 배열의 두 번째 항목에서도 기준을 찾는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"APPLE"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","7","8","9","38","49","54","55","57","58","65","67"]}
+    },
+    {
+      "name": "글자 같음은 대소문자가 달라도 맞고 끝 공백이 다르면 빠진다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"Apple"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","7","38","55"]}
+    },
+    {
+      "name": "시작은 맨 앞에서만 찾는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"startsWith","value":"apple"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","7","8","9","38","49","54","55","57","58","65"]}
+    },
+    {
+      "name": "끝 기준이 셀이나 배열 항목의 맨 끝에 있으면 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"endsWith","value":"상자"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","5","9","38","49","54","56","57","58","60","61","64","65"]}
+    },
+    {
+      "name": "배열의 한 항목이라도 기준을 담으면 포함하지 않음에서 빠지고 빈 셀은 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notContains","value":"apple"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["4","5","6","10","11","13","14","16","17","18","19","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","39","40","41","42","43","44","45","46","47","48","50","51","52","53","56","59","60","61","62","63","64","66","점 있는 대문자","소문자"]}
+    },
+    {
+      "name": "글자 조건에 ㅅㅈ을 쓰면 자음 원문은 남고 사자는 빠진다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"ㅅㅈ"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["35"]}
+    },
+    {
+      "name": "공백까지 원문에 이어져야 글자 포함에 맞는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"apple 상자"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","65","67"]}
+    },
+    {
+      "name": "낱말 끝의 대문자 시그마도 일반 소문자 시그마와 맞는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"οσ"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["11"]}
+    },
+    {
+      "name": "문자열 7을 포함 기준으로 쓰면 글자 7과 7번은 남고 수 7은 빠진다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"7"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["13","19","52","53","66"]}
+    },
+    {
+      "name": "글자 제외 조건은 빈 셀을 남기고 수와 참거짓은 뺀다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notContains","value":"7"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","5","6","7","8","9","10","11","14","16","17","18","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50","51","54","55","56","57","58","59","60","61","62","63","64","65","67","점 있는 대문자","소문자"]}
+    },
+    {
+      "name": "글자 7과 같은 값을 고르면 글자 7과 항목 하나가 7인 배열만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"7"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["13","19"]}
+    },
+    {
+      "name": "빈칸 한 자리도 글자 조건의 기준이 된다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":" "},"sort":[]},
+      "action": "query",
+      "expect": {"result":["14"]}
+    },
+    {
+      "name": "글자 같음은 양쪽 공백을 그대로 쓴다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":" a "},"sort":[]},
+      "action": "query",
+      "expect": {"result":["31"]}
+    },
+    {
+      "name": "앞부분을 맞출 때 기준 맨 앞의 공백을 남긴다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"startsWith","value":" a"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["31","32","67"]}
+    },
+    {
+      "name": "기준 끝에 공백을 두면 그 공백으로 끝나는 항목만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"endsWith","value":"a "},"sort":[]},
+      "action": "query",
+      "expect": {"result":["31","33"]}
+    },
+    {
+      "name": "배열에서 두 번째 항목이 기준으로 시작해도 그 행이 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"startsWith","value":"EX"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["23","25","27","28","30"]}
+    },
+    {
+      "name": "배열에서 첫 항목만 기준으로 끝나도 그 행이 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"endsWith","value":"급"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["23","25","26","27","28","29","42","48","62"]}
+    },
+    {
+      "name": "포함 기준에 공백이 있으면 한 항목에 공백까지 이어져야 맞는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"가 나"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["36"]}
+    },
+    {
+      "name": "글자 제외는 빈 배열을 남기고 기준이 들어 있는 배열을 뺀다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notContains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","5","6","7","8","9","10","11","13","14","16","17","18","19","22","23","24","25","26","27","28","29","30","31","32","33","34","35","38","41","42","43","44","45","47","48","49","50","51","52","53","54","55","56","57","58","59","61","62","64","65","66","67","점 있는 대문자","소문자"]}
+    },
+    {
+      "name": "글자 포함은 배열의 이웃한 항목에 나뉜 글자를 잇지 않는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":"긴급"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["23","25","26","27","28","42","44","61","62"]}
+    },
+    {
+      "name": "i와 결합점을 같음 기준으로 쓰면 점이 붙은 대문자 아이만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"i\u0307"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["점 있는 대문자"]}
+    }
+  ]
+}

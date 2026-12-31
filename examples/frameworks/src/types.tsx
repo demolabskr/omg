@@ -1,9 +1,9 @@
 // 형 검사만 한다. 실행하지 않는다.
 import { useRef } from "react";
-import { definePlugin, linkGrids, type OmgrGridElement } from "omgr";
-import { OmgrGrid, type CellProps } from "omgr/react";
-import { OmgrGrid as SvelteGrid, type OmgrGridProps as SvelteProps } from "omgr/svelte";
-import { OmgrGrid as VueGrid, type OmgrGridExposed } from "omgr/vue";
+import { definePlugin, linkGrids, type OmgrGridElement } from "omg";
+import { OmgrGrid, type CellProps } from "omg/react";
+import { OmgrGrid as SvelteGrid, type OmgrGridProps as SvelteProps } from "omg/svelte";
+import { OmgrGrid as VueGrid, type OmgrGridExposed } from "omg/vue";
 
 interface Job { key: string; title: string; hours: number }
 

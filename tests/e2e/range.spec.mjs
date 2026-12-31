@@ -17,7 +17,7 @@ async function make(page, server, make, columns = ["a", "b", "c"]) {
   await page.goto(`${server}/sheet.html`);
   await page.waitForFunction(() => window.grid);
   await page.evaluate(async (source) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.grid.destroy();
     window.log = [];
     const options = new Function(`return (${source})()`)();
@@ -705,7 +705,7 @@ test("편집 단축키는 초점이 있는 표에만 걸리고 행은 지우지 
   await page.goto(`${server}/sheet.html`);
   await page.waitForFunction(() => window.grid);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = document.createElement("div");
     box.id = "other";
     document.querySelector("#sheet").after(box);

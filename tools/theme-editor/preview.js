@@ -1,6 +1,6 @@
 // 같은 자료의 표를 라이트와 다크로 나란히 그린다. 모든 자료는 가상이다.
 import { h } from "/js/dom.js";
-import { createGrid, registerTheme } from "omgr";
+import { createGrid, registerTheme } from "omg";
 import { SIDE_NAMES } from "./catalog.js";
 import { SIDES } from "./model.js";
 

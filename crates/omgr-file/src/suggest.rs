@@ -18,17 +18,20 @@ pub struct Target {
     pub kind: ValueType,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Match {
-    /// 제목이나 키가 같다.
-    Exact,
-    Alias,
-    /// 이름이 비슷하기만 하다. 추천만 한다.
-    Similar,
-    /// 같은 이름이 둘 이상이거나 한 열에 둘 이상이 맞는다.
-    Ambiguous,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Match {
+        /// 제목이나 키가 같다.
+        Exact => "exact",
+        Alias => "alias",
+        /// 이름이 비슷하기만 하다. 추천만 한다.
+        Similar => "similar",
+        /// 같은 이름이 둘 이상이거나 한 열에 둘 이상이 맞는다.
+        Ambiguous => "ambiguous",
+    }
 }
+
+check_names!(Match => "exact");
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct Suggestion {

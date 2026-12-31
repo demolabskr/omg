@@ -25,7 +25,7 @@ const ROWS = Array.from({ length: 30 }, (_, at) => ({ id: `r${at}`, up: at % 3 =
 async function make(page, server, options = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([rows, given]) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.innerHTML = '<main id="own" style="max-width:none;padding:12px"></main>';
     document.body.style.background = given.theme?.includes("dark") ? "#171b1f" : "#fff";
     window.grid = await omgr.createGrid(document.querySelector("#own"), {

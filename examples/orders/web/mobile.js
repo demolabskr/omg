@@ -1,6 +1,6 @@
 // 휴대폰 화면: 카드형 보기와 화면을 채우는 편집 창. 모든 자료는 가상이다.
 // 주소의 ?sheet=on으로 마우스를 쓰는 화면에서도 편집 창을 볼 수 있다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { fields } from "./pivot-fields.js";
 import { sales } from "./sales.js";
 

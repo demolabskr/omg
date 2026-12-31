@@ -1,5 +1,5 @@
 // 나눠 만들기와 나눠 가져오기, 백그라운드 작업 목록, 전체 작업 내역과 승인. 모든 자료는 가상이며 서버의 작업은 흉내 낸 것이다.
-import { createGrid, createJobCenter } from "omgr";
+import { createGrid, createJobCenter } from "omg";
 import { createApi } from "./api.js";
 import { columns } from "./orders.js";
 

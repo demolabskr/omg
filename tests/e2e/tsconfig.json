@@ -2,7 +2,7 @@
   "compilerOptions": {
     "strict": true, "noEmit": true, "module": "nodenext", "moduleResolution": "nodenext",
     "target": "es2023", "lib": ["es2023", "dom", "dom.iterable"], "types": [],
-    "paths": { "omgr": ["../../dist/index.d.ts"] }
+    "paths": { "omg": ["../../dist/index.d.ts"] }
   },
   "files": ["types.ts"]
 }

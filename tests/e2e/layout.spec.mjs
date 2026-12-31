@@ -9,7 +9,7 @@ const width = (grid, key) => grid.element.locator(`thead th[data-column="${key}"
 async function make(page, server, options, size = 942) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, size]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const box = document.createElement("div");
     box.style.width = `${size}px`;
@@ -160,7 +160,7 @@ test("행 높이와 테마를 바꿔도 다른 표는 그대로다", async ({ pa
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const options = { columns: [{ key: "name", title: "이름" }], rows: Array.from({ length: 60 }, (_, n) => ({ key: `k${n}`, name: `이름 ${n}` })), pageSize: 100, height: 400 };
     window.grids = [];
@@ -374,7 +374,7 @@ test("앱이 정한 행 높이와 테마를 복귀 상태로 되살리고 언어
   const areas = await grid.element.evaluate(async (element) => {
     element.setDensity(100);
     element.setTheme("omgr-dark");
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const next = await createGrid(element.parentElement, { rows: [{ key: "k1", a: "1" }], columns: [{ key: "a", title: "A" }], initialState: element.getState() });
     const { layout } = next.getState();
     next.remove();
@@ -472,7 +472,7 @@ test("페이지가 단추를 키워도 높이를 정한 표의 본문은 세 행
   await page.addStyleTag({ content: "button { min-height: 48px; }" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<div id="own"></div>';
     await createGrid(document.querySelector("#own"), {
       height: 260, toolbar: { items: ["undo", "copy", "settings"] }, columns: [{ key: "key", title: "키" }], rows: Array.from({ length: 40 }, (_, at) => ({ key: `k${at}` })),

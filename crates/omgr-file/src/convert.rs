@@ -12,50 +12,56 @@ use crate::stamp::{DAY, DateOrder, Stamp, StampKind, Unread};
 use crate::table::{Cell, Row, Table};
 use crate::value::Value;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ValueType {
-    #[default]
-    Text,
-    Number,
-    Boolean,
-    Date,
-    Datetime,
-    Time,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum ValueType {
+        #[default]
+        Text => "text",
+        Number => "number",
+        Boolean => "boolean",
+        Date => "date",
+        Datetime => "datetime",
+        Time => "time",
+    }
 }
 
-/// 자료형을 정하는 방법. `identifier` 열은 언제나 글자다.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Detect {
-    #[default]
-    Column,
-    /// 값마다 추측한다. 앞자리가 0이거나 15자리를 넘는 숫자는 식별자일 수 있어 글자로 둔다.
-    Auto,
-    Text,
+check_names!(ValueType => "text", Detect => "column", Empty => "keep", Percent => "ratio", Unix => "seconds", Note => "rounded");
+
+string_enum! {
+    /// 자료형을 정하는 방법. `identifier` 열은 언제나 글자다.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Detect {
+        #[default]
+        Column => "column",
+        /// 값마다 추측한다. 앞자리가 0이거나 15자리를 넘는 숫자는 식별자일 수 있어 글자로 둔다.
+        Auto => "auto",
+        Text => "text",
+    }
 }
 
-/// 빈 셀의 처리.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Empty {
-    #[default]
-    Keep,
-    Null,
-    /// 길이가 0인 글자. 글자를 담지 못하는 자료형에서는 `null`과 같다.
-    Blank,
-    Default,
-    Error,
+string_enum! {
+    /// 빈 셀의 처리.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Empty {
+        #[default]
+        Keep => "keep",
+        Null => "null",
+        /// 길이가 0인 글자. 글자를 담지 못하는 자료형에서는 `null`과 같다.
+        Blank => "blank",
+        Default => "default",
+        Error => "error",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Percent {
-    /// `12.5%`를 0.125로 읽는다.
-    #[default]
-    Ratio,
-    /// `12.5%`를 12.5로 읽는다.
-    Number,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Percent {
+        /// `12.5%`를 0.125로 읽는다.
+        #[default]
+        Ratio => "ratio",
+        /// `12.5%`를 12.5로 읽는다.
+        Number => "number",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -78,11 +84,12 @@ pub struct NumberRule {
 /// 따로 정하지 않았을 때 받는 통화 표시.
 pub const CURRENCY: [&str; 9] = ["₩", "￦", "$", "€", "£", "¥", "￥", "원", "KRW"];
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Unix {
-    Seconds,
-    Milliseconds,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Unix {
+        Seconds => "seconds",
+        Milliseconds => "milliseconds",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -284,20 +291,21 @@ fn is_amount(text: &str) -> bool {
         || plain(text, ',', Some('.'), &currency).is_some()
 }
 
-/// 값이 바뀐 까닭.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Note {
-    Rounded,
-    /// 배정밀도로 나타낼 수 없어 값이 달라졌다.
-    Inexact,
-    Trimmed,
-    /// 시간대를 바꿔 벽시계가 달라졌다.
-    Zone,
-    /// 대체 문자열을 `null`로 읽었다.
-    Null,
-    /// 날짜 열이어서 시각을 버렸다.
-    Time,
+string_enum! {
+    /// 값이 바뀐 까닭.
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Note {
+        Rounded => "rounded",
+        /// 배정밀도로 나타낼 수 없어 값이 달라졌다.
+        Inexact => "inexact",
+        Trimmed => "trimmed",
+        /// 시간대를 바꿔 벽시계가 달라졌다.
+        Zone => "zone",
+        /// 대체 문자열을 `null`로 읽었다.
+        Null => "null",
+        /// 날짜 열이어서 시각을 버렸다.
+        Time => "time",
+    }
 }
 
 /// 값을 받지 못한 까닭.

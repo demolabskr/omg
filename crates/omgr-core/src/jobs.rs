@@ -7,22 +7,25 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum JobState {
-    Queued,
-    Preparing,
-    Running,
-    Writing,
-    Zipping,
-    /// 취소를 청했고 서버가 멈췄다는 답을 기다린다.
-    Cancelling,
-    Cancelled,
-    Done,
-    Partial,
-    Failed,
-    Expired,
+string_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum JobState {
+        Queued => "queued",
+        Preparing => "preparing",
+        Running => "running",
+        Writing => "writing",
+        Zipping => "zipping",
+        /// 취소를 청했고 서버가 멈췄다는 답을 기다린다.
+        Cancelling => "cancelling",
+        Cancelled => "cancelled",
+        Done => "done",
+        Partial => "partial",
+        Failed => "failed",
+        Expired => "expired",
+    }
 }
+
+check_names!(JobState => "queued");
 
 impl JobState {
     /// 진행한 정도. 상태는 이 순서로만 나아간다. 끝난 상태는 서로 같다.

@@ -13,16 +13,17 @@ use crate::error::count;
 use crate::stamp::Stamp;
 use crate::value::Value;
 
-/// 반영 방식.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Mode {
-    #[default]
-    Append,
-    Replace,
-    Update,
-    Upsert,
-    Compare,
+string_enum! {
+    /// 반영 방식.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Mode {
+        #[default]
+        Append => "append",
+        Replace => "replace",
+        Update => "update",
+        Upsert => "upsert",
+        Compare => "compare",
+    }
 }
 
 impl Mode {
@@ -37,15 +38,18 @@ impl Mode {
 #[serde(transparent)]
 pub struct Existing(pub HashMap<String, Value>);
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum State {
-    #[default]
-    New,
-    Changed,
-    Same,
-    Error,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum State {
+        #[default]
+        New => "new",
+        Changed => "changed",
+        Same => "same",
+        Error => "error",
+    }
 }
+
+check_names!(Mode => "append", State => "new");
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Change {

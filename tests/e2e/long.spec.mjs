@@ -6,7 +6,7 @@ async function make(page, server, options, { width = 942, height = null, status 
   await page.goto(`${server}/two.html`);
   if (page.listenerCount("pageerror") === 0) page.on("pageerror", (error) => { throw error; });
   await page.evaluate(async ([text, width, height]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const box = document.createElement("div");
     box.id = "box";

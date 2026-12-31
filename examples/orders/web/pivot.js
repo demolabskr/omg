@@ -1,5 +1,5 @@
 // 피벗. 위는 브라우저가, 아래는 서버가 집계한다. 모든 자료는 가상이다.
-import { createPivot } from "omgr";
+import { createPivot } from "omg";
 import { createApi } from "./api.js";
 import { detailHref, fields, pivot } from "./pivot-fields.js";
 import { sales, SMALL } from "./sales.js";

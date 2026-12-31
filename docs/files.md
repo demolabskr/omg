@@ -151,7 +151,7 @@ read: {
   header?: { row: number; rows?: number } | null;  // 1부터. 여러 행이면 이름을 " / "로 잇는다. null이면 머리글이 없다. 없으면 추측한다.
   emptyRows?: "keep" | "drop";                     // 기본 "keep". 끝에 이어진 빈 행은 언제나 뺀다.
   trim?: boolean;                                  // 기본 false
-  csv?: { encoding?: string; delimiter?: string; quote?: boolean };   // 없으면 감지한다.
+  csv?: { encoding?: string; delimiter?: string; quote?: boolean };   // 생략하면 인코딩과 구분자는 감지하고 quote는 true다.
   json?: { path?: string; keys?: string[]; children?: string };       // "data.rows". keys는 배열의 배열에 붙일 열 이름, children은 하위 행의 배열
   xlsx?: { values?: "raw" | "display"; merged?: "first" | "repeat"; hiddenRows?: boolean; hiddenColumns?: boolean; hiddenSheets?: boolean };
   unguard?: boolean;                               // 기본 true. 내보낼 때 붙인 보호 문자를 뗀다.
@@ -162,6 +162,9 @@ read: {
 - 숨겨서 뺀 행·열·시트와 병합한 범위는 확인 화면에 알린다. 이름이 같은 머리글은 `이름 (2)`로 구분하고, 빈 머리글은 `열 3`으로 부른다.
 - 중첩 객체의 키는 `order.qty`처럼 잇는다. 객체 배열에서는 모든 행의 키를 처음 나온 순서로 모으고, 없는 키는 `missing`이다.
 - CSV의 인코딩은 `utf-8`, `utf-8-bom`, `euc-kr`, `cp949`, `utf-16le`, `utf-16be`와 표준 이름을 받는다. 적지 않으면 내용으로 가려내고, 한 가지로 정할 수 없으면 사용자가 고르게 한다.
+- CSV는 앞의 0을 남겨 글자로 읽는다. `unguard`가 참이고 앞의 작은따옴표를 모두 건너뛴 첫 글자가 `=`, `+`, `-`, `@`, 탭이나 줄바꿈이면 맨 앞 작은따옴표 하나를 뗀다.
+- `quote`가 참이면 큰따옴표 안의 구분자는 글자로 읽고 겹친 큰따옴표는 하나로 읽는다. 거짓이면 큰따옴표도 그대로 둔다.
+- 머리글과 본문이 모두 빈 끝 열은 뺀다.
 
 ### 열 연결
 
@@ -190,6 +193,7 @@ import: {
 - 전체 방식은 `importing.detect: "column"`(기본. 열의 자료형), `"auto"`(값마다 추측) 또는 `"text"`(모두 글자)다. `identifier` 열은 어느 방식에서도 글자다.
 - 숫자는 `1,200`, `₩1,200`, `(300)`, `12.5%`, `1.2e3`을 읽는다. 열의 숫자가 배정밀도에서 달라지면 `exact`를 권하고, `exact`면 십진수 글자로 둔다. 반올림은 십진수로 한다.
 - 날짜는 `2027-01-01`, `2027.01.01`, `2027/01/01`, `2027년 1월 1일`, `YYYY MM DD HH mm ss A` 조합의 사용자 형식, ISO 8601과 엑셀 일련번호를 읽는다. 날짜만 있는 값은 시간대를 바꾸지 않는다. `03/04/2027`처럼 월과 일을 가릴 수 없으면 `order`를 정할 때까지 `DATE_AMBIGUOUS` 오류와 두 해석을 알린다.
+- 파일의 일시와 시각에서 시차는 `Z`, `z`, `±HH`, `±HHMM`, `±HH:MM`으로 읽는다. 시는 00~23, 분은 00~59이며 각각 두 자리다. `+09:`처럼 분을 빼고 쌍점만 남기면 시차를 읽을 수 없다.
 - 셀의 오류 코드는 `REQUIRED`, `NUMBER_INVALID`, `DATE_INVALID`, `DATE_AMBIGUOUS`, `BOOLEAN_INVALID`, `OPTION_UNKNOWN`, `NULL_NOT_ALLOWED`, `EMPTY_NOT_ALLOWED`, `FORMULA_WITHOUT_RESULT`, `CELL_ERROR`, `TEXT_TOO_LONG`, `KEY_MISSING`, `KEY_DUPLICATE`, `KEY_EXISTS`, `KEY_NOT_FOUND`, `KEY_AMBIGUOUS`(기존 자료에 같은 키가 둘 이상이다)다.
 - 누락한 필드는 기존 값을 그대로 둔다. 새 행에서는 `default`나 `null`이 된다.
 
@@ -226,6 +230,7 @@ presets: { store: { list, save, remove }, scopes: ["private", "shared"] },
 
 | 파일을 읽고 쓸 때의 코드 | 뜻 |
 |---|---|
+| `OPTION_INVALID` | 구분자 같은 파일 옵션이 잘못됐다. Rust의 `omgr-file`은 `detail`에, 브라우저는 `OmgrError`의 `path`와 `detail.detail`에 `csv.delimiter`처럼 옵션의 자리를 적는다. |
 | `FILE_TYPE_UNSUPPORTED` | 지원하지 않는 형식. XLS처럼 알아볼 수 있으면 `detail`에 형식을 적는다. |
 | `FILE_TYPE_MISMATCH` | 확장자와 내용이 다르다. |
 | `FILE_ENCRYPTED` | 암호가 걸렸다. |
@@ -235,7 +240,9 @@ presets: { store: { list, save, remove }, scopes: ["private", "shared"] },
 | `FILE_JSON_INVALID` | JSON이 아니거나 지정한 경로에 배열이 없다. |
 | `FILE_EMPTY` | 읽을 행이 없다. |
 
-오류에 셀 값을 담지 않는다. 읽는 한도의 기본값은 파일 50MB, 압축을 푼 크기 500MB, 압축률 200배, 시트 100개, 행 200,000개, 열 500개, 셀 6,000,000개와 글자 32,767자다. `importing.limits`로 바꾼다. 30초를 넘으면 `FILE_TIMEOUT`으로 멈춘다. Web Worker를 만들 수 없는 환경에서는 시간 제한을 적용하지 못한다.
+파일 엔진은 오류의 `at`에 확인한 위치만 담는다. `sheet`는 시트 이름이고 `row`와 `column`은 1부터 센다. `FILE_ENCODING_INVALID`의 `offset`은 원본 파일의 바이트를 0부터 센 자리다. JSON의 `FILE_JSON_INVALID`와 `FILE_TOO_LARGE`가 `offset`을 주면 바이트 순서 표지를 떼고 인코딩을 푼 글에서 UTF-8 바이트를 0부터 센다. JSON Lines에서 줄마다 문법을 검사할 때는 행 번호를 주고, 여러 줄을 배열로 합친 뒤에는 그 배열에서 센다.
+
+오류에 셀 값을 담지 않는다. 읽는 한도의 기본값은 파일 50MB, 압축을 푼 크기 500MB, 압축률 200배, 시트 100개, 행 200,000개, 열 500개, 셀 6,000,000개와 셀마다 UTF-16 코드 단위 32,767개다. `importing.limits`로 바꾼다. 30초를 넘으면 `FILE_TIMEOUT`으로 멈춘다. Web Worker를 만들 수 없는 환경에서는 시간 제한을 적용하지 못한다.
 
 ## 화면에서 이렇게 동작한다
 

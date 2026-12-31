@@ -6,15 +6,18 @@ use crate::encoding::{self, EncodingGuess};
 use crate::error::{ErrorCode, FileError, Limits};
 use crate::{csv, json, xlsx};
 
-/// 읽고 쓰는 형식.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Format {
-    #[default]
-    Xlsx,
-    Csv,
-    Json,
+string_enum! {
+    /// 읽고 쓰는 형식.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Format {
+        #[default]
+        Xlsx => "xlsx",
+        Csv => "csv",
+        Json => "json",
+    }
 }
+
+check_names!(Format => "xlsx");
 
 impl Format {
     pub fn as_str(self) -> &'static str {

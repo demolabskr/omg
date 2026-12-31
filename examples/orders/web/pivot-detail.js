@@ -1,5 +1,5 @@
 // 피벗의 한 자리에 든 원본을 별도 화면으로 본다. 모든 자료는 가상이다.
-import { createPivotDetail } from "omgr";
+import { createPivotDetail } from "omg";
 import { fields } from "./pivot-fields.js";
 import { sales, SMALL } from "./sales.js";
 

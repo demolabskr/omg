@@ -1,5 +1,5 @@
 // HTML로 만든 표가 이름으로 부를 함수를 등록한다. 모든 자료는 가상이다.
-import { register } from "omgr";
+import { register } from "omg";
 
 const PEOPLE = ["김하늘", "이바다", "박구름", "최나무", "김철수", "정이슬", "한가람", "오별"];
 const TEAMS = { dev: "개발실", web: "웹팀", app: "앱팀", sales: "영업실" };

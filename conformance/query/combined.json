@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "description": "검색과 필터와 상세 조건의 교집합을 구하고 검색과 필터의 열 허용 여부를 따로 본다.",
+  "data": {
+    "columns": [
+      {"key":"note","type":"text"},
+      {"key":"category","type":"select"},
+      {"key":"quantity","type":"number"},
+      {"key":"locked","type":"text","sortable":false,"filterable":false,"searchable":true},
+      {"key":"other","type":"text","searchable":false,"filterable":true},
+      {"key":"tags","type":"select","searchable":true}
+    ],
+    "rows": [
+      {"id":"1","note":"표","category":"문구","quantity":3,"locked":"비","other":"가","tags":["높음","주의"]},
+      {"id":"2","note":"표 ㄷㄹㅈ","category":"문구","quantity":4,"locked":"가","other":"가","tags":["주의"]},
+      {"id":"3","note":"다람쥐","category":"문구","quantity":4,"locked":"나","other":"비","tags":["높음"]},
+      {"id":"4","note":"표","category":"기타","quantity":4,"locked":"나","other":"나","tags":[]},
+      {"id":"5","note":"표 다람쥐","category":"기타","quantity":5,"locked":"다","other":"나","tags":["높음","주의"]},
+      {"id":"6","note":"다람쥐","category":"기타","quantity":1,"locked":"나","other":"나","tags":[]},
+      {"id":"0","note":"표 ㄷㄹㅈ","category":"기타","quantity":2,"locked":"나","other":"나","tags":[]}
+    ]
+  },
+  "cases": [
+    {
+      "name": "검색과 필터와 상세 조건 중 하나라도 맞지 않으면 그 행을 뺀다.",
+      "input": {"search":"표","filters":{"category":"문구"},"condition":{"key":"quantity","op":"gte","value":4},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2"]}
+    },
+    {
+      "name": "검색을 끈 열도 필터를 허용하면 원문과 같은 행만 남긴다.",
+      "input": {"search":"","filters":{"other":"가"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2"]}
+    },
+    {
+      "name": "검색을 끈 열도 필터를 허용하면 같음 조건에 맞는 행만 남긴다.",
+      "input": {"search":"","filters":{},"condition":{"key":"other","op":"equals","value":"비"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["3"]}
+    },
+    {
+      "name": "필터를 막아도 검색을 켠 열의 값은 찾는다.",
+      "input": {"search":"비","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1"]}
+    },
+    {
+      "name": "검색을 켜도 필터를 막은 열에 상세 조건을 걸면 열 키 오류가 난다.",
+      "input": {"search":"비","filters":{},"condition":{"key":"locked","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "같은 배열에서 다른 항목이 필터와 선택 조건에 하나씩 맞아도 그 행이 남는다.",
+      "input": {"search":"","filters":{"tags":"주의"},"condition":{"key":"tags","op":"in","values":["높음"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","5"]}
+    },
+    {
+      "name": "초성 검색에 맞아도 원문에 다람쥐가 없으면 글자 포함 조건에서 빠진다.",
+      "input": {"search":"ㄷㄹㅈ 표","filters":{},"condition":{"key":"note","op":"contains","value":"다람쥐"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["5"]}
+    },
+    {
+      "name": "검색에 맞는 행이 없어도 조건을 막은 열의 키를 알린다.",
+      "input": {"search":"없음","filters":{},"condition":{"key":"locked","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "필터를 통과한 행이 없어도 조건의 잘못된 열 키를 알린다.",
+      "input": {"search":"","filters":{"other":"없음"},"condition":{"key":"x","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "검색을 허용해도 필터를 막은 열은 필터 오류를 낸다.",
+      "input": {"search":"비","filters":{"locked":"비"},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"filters.locked"}}
+    },
+    {
+      "name": "검색어와 필터와 조건이 비면 맨 뒤에 넣은 행 키 0이 마지막에 남는다.",
+      "input": {"search":"","filters":{},"condition":null,"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","5","6","0"]}
+    }
+  ]
+}

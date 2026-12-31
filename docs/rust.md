@@ -2,7 +2,7 @@
 
 [안내서 목차](README.md)
 
-브라우저가 쓰는 규칙을 서버에서도 그대로 쓴다. 서버와 브라우저가 같은 코드로 찾고, 정렬하고, 가리고, 파일을 만들므로 결과가 어긋나지 않는다. 서버가 Rust가 아니어도 omgr를 쓸 수 있다. 그때는 [자료 연결과 조회](data.md)의 규칙대로 답하면 된다.
+브라우저가 쓰는 규칙을 서버에서도 그대로 쓴다. 서버와 브라우저가 같은 코드로 찾고, 정렬하고, 가리고, 파일을 만들므로 결과가 어긋나지 않는다. 서버가 Rust가 아니어도 OMG를 쓸 수 있다. 그때는 [자료 연결과 조회](data.md)의 규칙대로 답하면 된다.
 
 | 크레이트 | 하는 일 |
 |---|---|
@@ -14,7 +14,7 @@
 
 ```toml
 [dependencies]
-omgr-query = { git = "https://github.com/demolabskr/omgr", rev = "<커밋>" }
+omgr-query = { git = "https://github.com/demolabskr/omg", rev = "<커밋>" }
 ```
 
 ## 조회
@@ -49,6 +49,9 @@ fn main() -> Result<(), Invalid> {
 
 - 볼 수 없는 열은 `fields`에 넣지 않는다. 넣으면 결과 건수로 값을 짐작할 수 있다.
 - `Condition`과 `Sort`는 요청의 JSON을 그대로 읽는다. 잘못된 조건은 `Invalid`의 `path`에 자리를 적는다. 값은 담지 않는다.
+- `run`은 `filters`, `condition`, `sort`의 순서로 검사하고 처음 틀린 자리 하나만 알린다. 자리는 `condition.all[1].any[0].value`처럼 적고 배열은 0부터 센다.
+- 조건 JSON에 모르는 속성이 있거나 같은 속성이 두 번 나오거나 `op`가 문자열이 아니면 읽기를 거절한다. 빈 묶음도 한 겹으로 세어 32겹까지 읽고, 조회할 때는 [검색 조건](data.md#검색-조건)의 한도를 적용한다.
+- 이름만 있는 값은 `"asc"`, `"duplicate"`처럼 문자열로 적는다. `{"asc":null}`은 거절한다. `{"top":3}`처럼 이름에 값이 딸리면 객체로 적는다.
 - 가린 값은 `mask(rule, value)`로 만든다. 찾기와 정렬에도 가린 값을 넘긴다.
 - 합계와 평균은 `Stats`, 계층은 `Tree`, 묶기는 `GroupView`, 피벗은 `Pivot`이 맡는다.
 
@@ -75,6 +78,8 @@ fn main() -> Result<(), omgr_formula::ParseError> {
     Ok(())
 }
 ```
+
+식을 읽지 못하면 `ParseError`의 `kind`에 까닭을, `span`에 잘못된 범위를 원문 바이트 단위로 담는다.
 
 ## 예제 서버
 

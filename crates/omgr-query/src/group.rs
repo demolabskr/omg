@@ -48,35 +48,38 @@ pub struct GroupBy {
     pub order: Vec<String>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Aggregate {
-    Sum,
-    Avg,
-    Min,
-    Max,
-    /// 빈 값을 뺀 건수.
-    Count,
-    /// 원본 행의 수.
-    Rows,
-    Median,
-    /// 표본 표준편차와 분산.
-    Stdev,
-    Variance,
-    /// 모집단 표준편차와 분산.
-    StdevAll,
-    VarianceAll,
-    Distinct,
-    /// 첫 출현을 뺀 중복.
-    Duplicates,
-    /// 전체와 직계 상위 묶음에서 차지하는 합계의 비율.
-    Share,
-    ShareParent,
-    First,
-    Last,
-    /// 앱의 함수에 넘길 값을 그대로 준다.
-    Values,
+string_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+    pub enum Aggregate {
+        Sum => "sum",
+        Avg => "avg",
+        Min => "min",
+        Max => "max",
+        /// 빈 값을 뺀 건수.
+        Count => "count",
+        /// 원본 행의 수.
+        Rows => "rows",
+        Median => "median",
+        /// 표본 표준편차와 분산.
+        Stdev => "stdev",
+        Variance => "variance",
+        /// 모집단 표준편차와 분산.
+        StdevAll => "stdevAll",
+        VarianceAll => "varianceAll",
+        Distinct => "distinct",
+        /// 첫 출현을 뺀 중복.
+        Duplicates => "duplicates",
+        /// 전체와 직계 상위 묶음에서 차지하는 합계의 비율.
+        Share => "share",
+        ShareParent => "shareParent",
+        First => "first",
+        Last => "last",
+        /// 앱의 함수에 넘길 값을 그대로 준다.
+        Values => "values",
+    }
 }
+
+check_names!(Aggregate => "sum");
 
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 pub struct Measure {

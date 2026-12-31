@@ -1,4 +1,4 @@
-import "omgr/omgr.css";
+import "omg/omgr.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 

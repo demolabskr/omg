@@ -1,6 +1,6 @@
 <script setup>
 import { computed, provide, ref } from "vue";
-import { OmgrGrid } from "omgr/vue";
+import { OmgrGrid } from "omg/vue";
 import Owner from "./Owner.vue";
 import { base, columns, makeRows } from "./shared.js";
 

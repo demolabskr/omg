@@ -6,7 +6,7 @@ import { expect, Grid, test } from "./fixtures.mjs";
 async function make(page, server, options, before = "") {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, before]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: "1200px", maxWidth: "none", margin: 0, padding: 0 });
     window.audits = [];
@@ -33,7 +33,7 @@ const columns = `[
   { key: "quantity", title: "수량", type: "number" },
   { key: "day", title: "주문일", type: "date" },
 ]`;
-const table = (extra = "") => `{ rows: ${rows}, rowKey: "code", columns: ${columns}, label: "주문", pageSize: 10, audit: (entry) => { audits.push(entry); }, exporting: true, importing: true, ${extra} }`;
+const table = (extra = "", exporting = "true") => `{ rows: ${rows}, rowKey: "code", columns: ${columns}, label: "주문", pageSize: 10, audit: (entry) => { audits.push(entry); }, exporting: ${exporting}, importing: true, ${extra} }`;
 
 const dialog = (page) => page.locator(".omgr-import-dialog");
 const primary = (page) => dialog(page).locator(".omgr-primary");
@@ -277,7 +277,7 @@ test("복사와 끌기의 한도는 파일과 따로 본다", async ({ page, ser
 test("다른 표와 자료를 시트로 더하고 내보낼 수 없는 표가 있으면 만들지 않는다", async ({ page, server }) => {
   await make(page, server, table('exporting: { formats: ["xlsx"], sheets: () => [window.other, { name: "요약", columns: [{ key: "n", title: "건수", type: "number" }], rows: [{ n: 3 }] }] }'));
   await call(page, async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.other = await createGrid(document.querySelector("#box"), { label: "둘째", rows: [{ key: "a", name: "가" }], columns: [{ key: "name", title: "이름" }] });
   });
   await expect(page.locator("omgr-grid").nth(1)).toHaveAttribute("data-status", "ready");
@@ -549,3 +549,15 @@ test("가져오는 도중에 언어를 바꿔도 하던 일을 새 언어로 이
   await expect.poll(() => call(page, () => window.imports.length)).toBe(1);
   await expect(grid.row("0011")).toContainText("풀");
 });
+
+for (const [place, direct] of [["화면", 1000], ["작업 스레드", 0]]) {
+  test(`${place}에서 CSV를 만들 때 잘못된 구분자의 자리를 알린다`, async ({ page, server }) => {
+    await make(page, server, table("", `{ formats: ["csv"], csv: { delimiter: "::" }, run: { direct: ${direct} } }`), `
+      window.problems = [];
+      document.addEventListener("omgr-error", ({ detail: { code, path } }) => problems.push({ code, path }));
+    `);
+    await page.getByRole("button", { name: "내보내기" }).click();
+    await start(page).click();
+    await expect.poll(() => call(page, () => window.problems)).toEqual([{ code: "OPTION_INVALID", path: "csv.delimiter" }]);
+  });
+}

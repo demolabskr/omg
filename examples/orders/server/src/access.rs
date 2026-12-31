@@ -75,18 +75,21 @@ impl Permissions {
     }
 }
 
-/// 행이나 셀에서 거부할 수 있는 동작.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "lowercase")]
-pub enum Action {
-    Detail,
-    Copy,
-    Select,
-    Reveal,
-    Edit,
-    Delete,
-    Print,
+string_enum! {
+    /// 행이나 셀에서 거부할 수 있는 동작.
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum Action {
+        Detail => "detail",
+        Copy => "copy",
+        Select => "select",
+        Reveal => "reveal",
+        Edit => "edit",
+        Delete => "delete",
+        Print => "print",
+    }
 }
+
+check_names!(Action => "detail");
 
 /// 상태가 `status`인 주문에서 거부할 동작.
 #[derive(Clone, Debug, Deserialize, Serialize, Hash)]

@@ -1,4 +1,4 @@
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columns, filters } from "./orders.js";
 

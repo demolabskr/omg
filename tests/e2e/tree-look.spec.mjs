@@ -16,7 +16,7 @@ const MAKE = `() => {
 async function make(page, server, { tree = "", extra = "", css = "" } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, css]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
     Object.assign(document.querySelector("#box").style, { width: "800px", maxWidth: "none", margin: 0, padding: 0 });

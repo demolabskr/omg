@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures.mjs";
 async function make(page, server, options, { count = 2000, remote = false } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, count, remote]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const style = document.createElement("div");
     document.body.replaceChildren(style);
     window.errors = [];
@@ -240,7 +240,7 @@ const clip = (page, type, data = {}) => page.evaluate(([type, data]) => {
 test("복사는 누른 표의 지금 영역에서만 하고, 원래 값은 그 표에서 복사한 것에만 쓴다", async ({ page, server }) => {
   await make(page, server, '{ split: { direction: "columns" }, editing: { undo: true, paste: true, when: "manual" } }');
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = document.body.appendChild(document.createElement("div"));
     window.other = await createGrid(box, {
       rowKey: "key", label: "다른 표", editing: { paste: true, when: "manual" }, rows: [{ key: "x1", a: 1.25, b: 0 }, { key: "x2", a: 2.25, b: 0 }],

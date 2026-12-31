@@ -1,5 +1,5 @@
-import "omgr/omgr.css";
-import { createGrid, renderWith } from "omgr";
+import "omg/omgr.css";
+import { createGrid, renderWith } from "omg";
 import { base, columns, makeRows } from "./shared.js";
 
 const app = document.querySelector("#app");

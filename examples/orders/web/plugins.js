@@ -1,5 +1,5 @@
 // 플러그인이 더한 셀, 필터, 정렬, 명령, 검증과 파일 형식을 켜고 끈다. 모든 자료는 가상이다.
-import { createGrid, definePlugin } from "omgr";
+import { createGrid, definePlugin } from "omg";
 
 const SIZES = ["소", "중", "대", "특대"];
 const rows = Array.from({ length: 24 }, (_, at) => ({

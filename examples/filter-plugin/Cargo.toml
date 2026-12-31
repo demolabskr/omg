@@ -1,5 +1,5 @@
 [package]
-name = "omgr-example-filter"
+name = "omg-example-filter"
 description = "Rust와 WebAssembly로 만든 필터 플러그인 예제. 품번의 확인 숫자를 검사한다."
 version.workspace = true
 edition.workspace = true

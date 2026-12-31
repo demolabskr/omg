@@ -12,7 +12,7 @@ async function pair(page, server, make) {
   await page.goto(`${server}/linked.html`);
   await page.locator("html[data-ready]").waitFor();
   await page.evaluate(async (source) => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     window.omgr = omgr;
     window.log = [];
     for (const element of document.querySelectorAll("omgr-grid")) element.destroy();

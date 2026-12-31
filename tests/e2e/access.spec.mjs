@@ -5,7 +5,7 @@ import { expect, Grid, open, test } from "./fixtures.mjs";
 async function make(page, server, options, { status = "ready", before = "" } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, before]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: "1200px", maxWidth: "none", margin: 0, padding: 0 });
     window.ran = [];
@@ -149,7 +149,7 @@ test("브라우저 처리에서도 원문이 화면, 속성, 검색과 클립보
   await expect(cell(grid, "n", 2)).toHaveText("010-****-9999");
   await expect(cell(grid, "x", 2)).toHaveText("******");
   expect(await call(page, async () => {
-    const { mask } = await import("omgr");
+    const { mask } = await import("omg");
     return [await mask("name", "김가상"), await mask({ kind: "custom", keep: { end: 5 } }, "0000-4821"), await mask("email", null), await mask("secret", "값").catch(({ code }) => code)];
   })).toEqual(["김*상", expect.stringMatching(/^\*+-4821$/), null, "OPTION_INVALID"]);
 });

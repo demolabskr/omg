@@ -28,6 +28,7 @@ columns: [
 | `B:B`, `[수량]:[수량]`, `quantity:quantity` | 그 열의 모든 행 |
 | `@단가표` | `formulas.names`에 정한 범위 |
 
+- 열 전체의 식(`formula`)에서 `A1`은 현재 행의 A열이고 `$A$1`은 첫 행의 A열이다. 다른 행을 가리킬 때는 `A$2`처럼 행 번호를 고정한다.
 - 주소는 화면의 자리지만 식은 그 자리에 있던 행과 열을 기억한다. 정렬하거나 열을 옮기면 주소의 글자가 바뀌고 가리키는 셀은 그대로다. 저장할 때 `refs`를 함께 두어야 다음에 열 때도 같은 셀을 찾는다.
 - 범위 안에 행을 끼우면 범위가 넓어진다. 끝 다음에 넣으면 넓어지지 않고, `extend`를 켜면 넓어진다. 지운 셀 하나를 가리키던 식은 `#REF!`다.
 - 열을 옮겨 전체 열의 범위가 떨어지면 `(A:A,C:C)`처럼 나눠 적는다.
@@ -78,6 +79,7 @@ formulas: {
 | `functions` | 쓸 수 있는 함수. 목록에 없는 함수를 적으면 확정하지 않는다. |
 | `limits` | `length`, `depth`, `arguments`, `cells`, `operations`, `formulaTime`(ms), `totalTime`(ms). |
 | `strict`, `coerce` | 빈 셀을 산술식에 쓰면 오류로 본다. 숫자로 읽을 수 있는 글자를 숫자로 바꾼다. |
+| 열의 `numeric.decimal` | `true`면 `coerce`가 꺼져 있어도 셀에 든 글자 `"0.1"`을 십진수로 읽는다. 앞뒤 공백을 빼고 `"+0.1"`, `"-1e-1"`처럼 부호와 지수도 읽지만, 숫자 사이에 공백이 있거나 십진수 범위를 넘으면 글자로 둔다. |
 | `view`, `edit` | 식을 보고 고칠 권한. 참거짓이나 셀마다 답하는 함수 |
 
 - 함수는 `SUM`, `AVERAGE`, `COUNT`, `MAX`, `MIN`, `IF`, `ROUND`, `ABS`, `SUMIF`, `COUNTIF`, `AVERAGEIF`, `AND`, `OR`, `NOT`, `IFERROR`, `ISERROR`, `ISBLANK`다.

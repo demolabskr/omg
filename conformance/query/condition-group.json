@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "description": "모두 묶음과 하나라도 묶음의 결과를 구하고 정리 전에 깊이와 낱조건 수를 센다.",
+  "data": {
+    "columns": [
+      {"key":"category","type":"select","searchable":true},
+      {"key":"quantity","type":"number"},
+      {"key":"shipped","type":"date"}
+    ],
+    "rows": [
+      {"id":"1","category":"도서","quantity":3,"shipped":"2026-03-01"},
+      {"id":"2","category":"문구","quantity":5,"shipped":"2026-03-02"},
+      {"id":"3","category":"도서","quantity":2,"shipped":"2026-03-03"},
+      {"id":"4","category":"문구","quantity":10,"shipped":""},
+      {"id":"5","category":"식품","quantity":4,"shipped":"2026-02-28"},
+      {"id":"6","category":null,"quantity":null,"shipped":null},
+      {"id":"7","category":"도서","quantity":3,"shipped":""},
+      {"id":"8","category":"문구","quantity":2,"shipped":"2026-03-05"},
+      {"id":"9","category":"기타","quantity":5,"shipped":"2026-03-02"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "분류가 맞아도 수량이 적거나 날짜가 비면 빠진다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"any":[{"key":"category","op":"in","values":["도서"]},{"key":"category","op":"in","values":["문구"]}]},{"key":"quantity","op":"gte","value":3},{"key":"shipped","op":"notEmpty"}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2"]}
+    },
+    {
+      "name": "도서에 속하면 수량이 작거나 배송일이 비어도 남는다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"category","op":"in","values":["도서"]},{"all":[{"key":"category","op":"in","values":["문구"]},{"key":"quantity","op":"gte","value":3},{"key":"shipped","op":"notEmpty"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","7"]}
+    },
+    {
+      "name": "하나라도 묶음에서 빈 모두 묶음을 빼고 나머지 수량 조건을 적용한다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"quantity","op":"gte","value":5},{"all":[]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    },
+    {
+      "name": "모두 묶음에서 빈 하나라도 묶음을 빼고 나머지 수량 조건을 적용한다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"quantity","op":"gte","value":5},{"any":[]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    },
+    {
+      "name": "빈 하나라도 묶음만 주면 모든 행이 남는다.",
+      "input": {"search":"","filters":{},"condition":{"any":[]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","2","3","4","5","6","7","8","9"]}
+    },
+    {
+      "name": "빈 모두 묶음은 분류 필터에 맞은 행을 전부 남긴다.",
+      "input": {"search":"","filters":{"category":"도서"},"condition":{"all":[]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["1","3","7"]}
+    },
+    {
+      "name": "빈 값 조건을 다섯 겹으로 감싸면 분류가 빈 행만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"all":[{"all":[{"all":[{"all":[{"key":"category","op":"empty"}]}]}]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["6"]}
+    },
+    {
+      "name": "여섯 번째 묶음은 안쪽 조건의 위치까지 내려가지 않고 묶음 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"all":[{"all":[{"all":[{"all":[{"all":[{"key":"category","op":"empty"}]}]}]}]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[0].all[0].all[0].all[0].all[0]"}}
+    },
+    {
+      "name": "빈 묶음이 여섯 번째여도 깊이 초과를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"all":[{"all":[{"all":[{"all":[{"any":[]}]}]}]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[0].all[0].all[0].all[0].all[0]"}}
+    },
+    {
+      "name": "같은 낱조건을 50번 적으면 기준 수량 이상인 행만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    },
+    {
+      "name": "같은 낱조건을 51번 적으면 51번째 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.any[50]"}}
+    },
+    {
+      "name": "묶음이 바뀌어도 51번째 조건의 열이 없으면 열 키보다 개수 초과를 먼저 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"any":[{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5}]},{"any":[{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"quantity","op":"gte","value":5},{"key":"z","op":"empty"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[25]"}}
+    },
+    {
+      "name": "빈 묶음 50개 뒤에 둔 수량 조건은 기준 이상인 행만 남긴다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"any":[]},{"key":"quantity","op":"gte","value":5}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    },
+    {
+      "name": "낱조건 50개에 빈 묶음을 하나 더 넣어도 분류가 빈 행만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"key":"category","op":"empty"},{"any":[]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["6"]}
+    },
+    {
+      "name": "빈 묶음 뒤에서 깊이 한도를 넘으면 여섯 번째 묶음의 원래 순번을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"any":[]},{"any":[{"any":[{"any":[{"any":[{"any":[{"key":"category","op":"empty"}]}]}]}]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].any[0].any[0].any[0]"}}
+    },
+    {
+      "name": "모두 묶음에서 빈 모두 묶음만 든 하나라도 묶음을 빼면 수량이 5 이상인 행만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"quantity","op":"gte","value":5},{"any":[{"all":[]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    },
+    {
+      "name": "하나라도 묶음에서 빈 모두 묶음만 든 하나라도 묶음을 빼면 수량이 5 이상인 행만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"quantity","op":"gte","value":5},{"any":[{"all":[]}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","4","9"]}
+    }
+  ]
+}

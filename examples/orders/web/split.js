@@ -1,6 +1,6 @@
 // 화면 분할과 행 비교. 위는 서버에서 필요한 구간만 받고 아래는 브라우저가 모두 갖는다. 모든 자료는 가상이다.
 // 주소의 ?user=park으로 볼 수 없는 열이 있는 사용자를, ?split=both로 처음부터 나눈 화면을 볼 수 있다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { columnGroups, columns, filters } from "./orders.js";
 

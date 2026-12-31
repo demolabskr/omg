@@ -10,7 +10,7 @@ const COLUMNS = `[{ key: "name", title: "이름", searchable: true, sortable: tr
 async function make(page, server, { tree = "", extra = "", before = "" } = {}) {
   await page.goto(`${server}/two.html`);
   await page.evaluate(async ([text, before]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.innerHTML = '<main id="box"></main>';
     Object.assign(document.querySelector("#box").style, { width: "900px", maxWidth: "none", margin: 0, padding: 0 });
     Object.assign(window, { events: [], sent: [], errors: [] });
@@ -96,7 +96,7 @@ test("자신과 하위 행 아래, 비허용 화면, 거절과 확인 취소에�
   // 켜지 않은 화면에는 손잡이도 명령도 없다.
   await page.evaluate(async (text) => {
     grid.destroy();
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.grid = await createGrid(document.querySelector("#box"), new Function(`return (${text})`)());
   }, `{ rows: ${ROWS}, rowKey: "id", label: "자료", columns: ${COLUMNS}, tree: { parent: "up", expanded: true } }`);
   await grid.settle();
@@ -176,7 +176,7 @@ test("하위 행을 배열로 준 자료와 경로로 준 자료도 옮기고 �
   ]) {
     await page.evaluate(async (text) => {
       grid.destroy();
-      const { createGrid } = await import("omgr");
+      const { createGrid } = await import("omg");
       window.grid = await createGrid(document.querySelector("#box"), new Function(`return (${text})`)());
     }, `{ rows: ${rows}, rowKey: "id", label: "자료", columns: ${COLUMNS}, tree: { ${tree}, expanded: true, move: true } }`);
     await expect.poll(() => shape(page)).toEqual(["a", "-a1", "-a2", "b"]);
@@ -195,7 +195,7 @@ test("서버 처리는 저장이 끝난 뒤에 두 부모를 다시 받고, 받�
   await make(page, server);
   await page.evaluate(async (rows) => {
     grid.destroy();
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.data = new Function(`return ${rows}`)();
     const kids = (key) => data.filter(({ up }) => up === key);
     const give = (list) => ({ rows: list.map((row) => ({ ...row })), nodes: list.map(({ id, up }) => ({ parent: up, children: kids(id).length })), total: list.length });
@@ -281,7 +281,7 @@ test("숫자로 적은 부모와 글자로 적은 부모가 섞여도 옮긴 관
   await make(page, server);
   await page.evaluate(async () => {
     grid.destroy();
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     window.grid = await createGrid(document.querySelector("#box"), {
       rowKey: "id", label: "자료", columns: [{ key: "name", title: "이름" }], tree: { parent: "up", expanded: true, move: true },
       rows: [{ id: "1", name: "하나", up: null }, { id: "2", name: "둘", up: 1 }, { id: "abc", name: "셋", up: null }],

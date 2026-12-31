@@ -9,16 +9,19 @@ use crate::decimal::Decimal;
 use crate::value::Value;
 use crate::write::{OutColumn, OutSheet};
 
-/// 열의 합계 행에 넣을 값.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Total {
-    Sum,
-    Avg,
-    Min,
-    Max,
-    Count,
+string_enum! {
+    /// 열의 합계 행에 넣을 값.
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Total {
+        Sum => "sum",
+        Avg => "avg",
+        Min => "min",
+        Max => "max",
+        Count => "count",
+    }
 }
+
+check_names!(Total => "sum");
 
 /// `value × 10^-scale`
 #[derive(Clone, Copy, Debug)]

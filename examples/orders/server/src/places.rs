@@ -117,13 +117,14 @@ struct Asked {
     sort: Vec<Sort>,
 }
 
-#[derive(Clone, Copy, Default, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-enum PageBy {
-    #[default]
-    Roots,
-    Children,
-    Rows,
+string_enum! {
+    #[derive(Clone, Copy, Default, Deserialize, PartialEq)]
+    enum PageBy {
+        #[default]
+        Roots => "roots",
+        Children => "children",
+        Rows => "rows",
+    }
 }
 
 #[derive(Default, Deserialize)]
@@ -409,14 +410,17 @@ pub async fn leaves(
     Ok(Json(json!({ "leaves": leaves })))
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Spot {
-    First,
-    Last,
-    Before,
-    After,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, Serialize)]
+    enum Spot {
+        First => "first",
+        Last => "last",
+        Before => "before",
+        After => "after",
+    }
 }
+
+check_names!(PageBy => "roots", Spot => "first");
 
 #[derive(Deserialize, Serialize)]
 struct Relocation {

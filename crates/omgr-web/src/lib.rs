@@ -3,6 +3,9 @@
 //! 입력과 출력은 JSON 문자열이고 실패는 오류 코드 문자열이다.
 //! 해석에 실패한 입력의 내용은 오류에 담지 않는다.
 
+#[macro_use]
+mod string_enum;
+
 mod cells;
 mod columns;
 mod edits;

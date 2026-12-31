@@ -552,7 +552,7 @@ async function make(page, server, options = {}) {
   await page.goto(`${server}/editing.html`);
   await expect(page.locator("#orders omgr-grid")).toHaveAttribute("data-status", "ready");
   await page.evaluate(async (given) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = document.createElement("div");
     box.id = "made";
     document.querySelector("main")?.prepend(box);
@@ -674,7 +674,7 @@ test("고치는 중에 앞쪽에 행이 들어와도 편집기와 보던 자리,
 async function script(page, server, answers, options = {}) {
   const made = await make(page, server, options);
   await page.evaluate(async ([text, given]) => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const reply = new Function("changes", "turn", `return (${text})(changes, turn)`);
     const box = window.made.parentElement;
     window.made.destroy();
@@ -783,7 +783,7 @@ test("끊긴 동안 고친 여러 행은 이어지면 모두 저장한다", asyn
 test("행의 오류가 다른 셀 때문에 풀려도 서버의 확인을 거친다", async ({ page, server, demo, traffic }) => {
   const made = await make(page, server);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.asked = [];
@@ -806,7 +806,7 @@ test("행의 오류가 다른 셀 때문에 풀려도 서버의 확인을 거친
 test("서버의 확인을 기다리다 표를 떼었다 붙여도 다시 묻고 저장한다", async ({ page, server, demo, traffic }) => {
   const made = await make(page, server);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.asked = 0;
@@ -903,7 +903,7 @@ test("저장하는 동안 같은 셀을 다시 열어도 내 값과 충돌하지
 test("늦게 온 확인이 그사이 생긴 규칙 오류를 지우지 않는다", async ({ page, server, demo, traffic }) => {
   const { cell, sent, set, bar } = await script(page, server, SAVED);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.checks = [];
@@ -970,7 +970,7 @@ test("행 단위로 저장하는 표를 떼었다 붙여도 벗어난 행의 저
 test("한 번에 더한 새 행끼리 같은 키를 쓰면 먼저 온 것만 저장한다", async ({ page, server, demo, traffic }) => {
   const { element } = await make(page, server);
   const saved = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.made = await createGrid(box, {
@@ -1021,7 +1021,7 @@ for (const [name, answers] of Object.entries({ "성공 다음 실패": ["saved",
 test("버린 값의 확인은 취소하고 저장을 붙잡지 않는다", async ({ page, server, demo, traffic }) => {
   await make(page, server);
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     const asked = [];
@@ -1050,7 +1050,7 @@ test("버린 값의 확인은 취소하고 저장을 붙잡지 않는다", async
 test("서버 처리 표는 집계하지 않는 열을 저장해도 합계를 다시 받는다", async ({ page, server, demo, traffic }) => {
   const { element } = await make(page, server);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.data = [{ key: "r1", state: "접수", amount: 10 }, { key: "r2", state: "접수", amount: 20 }];
@@ -1095,7 +1095,7 @@ test("예제의 «다음 저장 실패»를 누르면 한 번 실패하고 다�
 test("저장의 답이 오지 않으면 정한 시간 뒤에 끊고 같은 번호로 다시 묻는다", async ({ page, server, demo, traffic }) => {
   const { element, cell } = await make(page, server);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const box = window.made.parentElement;
     window.made.destroy();
     window.asked = [];
@@ -1208,7 +1208,7 @@ test("예제의 안내가 저장하는 동안 «저장 중»으로 바뀐다", a
 test("저장할 글자로 옮길 수 없는 값이 섞이면 그 셀만 거절하고 나머지는 되돌릴 수 있게 고친다", async ({ page, server }) => {
   await page.goto(`${server}/two.html`);
   const result = await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     document.body.replaceChildren();
     const grid = await createGrid(document.body.appendChild(document.createElement("div")), {
       rows: ["a", "b"].map((key) => ({ key, name: key })), columns: [{ key: "name", title: "이름", editable: true }], editing: { when: "manual", save: async () => ({ results: [] }) },

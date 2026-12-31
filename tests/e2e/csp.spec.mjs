@@ -13,6 +13,8 @@ async function addressOf(page, server, name) {
   await page.goto(`${server}/pivot.html?small&open=page`);
   await page.locator(`#own .omgr-pivot-place tr[data-key='r:["서울"]'] td[data-focus$='v:["도서"]:0']`).click();
   await page.waitForURL(/pivot-detail/);
+  // 엔진을 다 받기 전에 같은 주소로 다시 이동하면 WebKit이 끊긴 요청을 앞 화면의 오류로 알린다.
+  await page.waitForFunction(() => "ready" in document.documentElement.dataset);
   return page.url();
 }
 
@@ -40,7 +42,7 @@ for (const name of pages) {
     await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (event) => window.tellRefused(`${event.violatedDirective} ${event.blockedURI} ${event.sourceFile}:${event.lineNumber}`)));
     await page.route((url) => url.origin === server && /\/[\w-]+\.js$/.test(url.pathname) && !url.pathname.startsWith("/dist/"), async (route) => {
       const response = await route.fetch();
-      const text = (await response.text()).replace(/(from\s*|import\(\s*)"(omgr[\w/]*)"/g, (whole, before, path) => (imports[path] ? `${before}"${imports[path]}"` : whole));
+      const text = (await response.text()).replace(/(from\s*|import\(\s*)"(omg[\w/]*)"/g, (whole, before, path) => (imports[path] ? `${before}"${imports[path]}"` : whole));
       await route.fulfill({ response, headers: { ...response.headers(), ...headers }, body: text });
     });
     await page.route((url) => url.origin === server && url.pathname === `/${name}`, (route) => route.fulfill({ contentType: "text/html; charset=utf-8", headers, body: html }));

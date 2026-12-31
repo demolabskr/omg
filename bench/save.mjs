@@ -15,7 +15,7 @@ const FRESH = 500;
 
 /** 페이지 안에서 표를 새로 만들어 한 번 저장한다. `fresh`면 새 행을, 아니면 있는 행을 고쳐 저장한다. */
 const once = async ({ count, fresh }) => {
-  const { createGrid } = await import("omgr");
+  const { createGrid } = await import("omg");
   document.body.replaceChildren(document.createElement("main"));
   const grid = await createGrid(document.querySelector("main"), {
     rowKey: "id", rows: Array.from({ length: fresh ? 10_000 : count }, (_, at) => ({ id: `r${at}`, name: `가상 ${at}`, count: at })),

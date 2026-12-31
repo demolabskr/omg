@@ -9,8 +9,8 @@ export default defineConfig({
   resolve: {
     // 패키지로 설치한 앱에는 없어도 된다. 여기서는 저장소에서 빌드한 dist를 쓴다.
     alias: [
-      { find: /^omgr\/omgr\.css$/, replacement: path("../../dist/omgr.css") },
-      { find: /^omgr\/angular$/, replacement: path("../../dist/angular.js") },
+      { find: /^omg\/omgr\.css$/, replacement: path("../../dist/omgr.css") },
+      { find: /^omg\/angular$/, replacement: path("../../dist/angular.js") },
       { find: /^@angular\/core$/, replacement: path("node_modules/@angular/core") },
     ],
   },

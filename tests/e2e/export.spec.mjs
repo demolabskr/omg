@@ -165,7 +165,7 @@ test("승인 절차를 거치지 않으면 요청을 막는다", async ({ page, 
   await demo({ requires: ["approval"] });
   await open(page, server);
   await page.evaluate(async () => {
-    const { createGrid } = await import("omgr");
+    const { createGrid } = await import("omg");
     const container = document.body.appendChild(document.createElement("div"));
     container.id = "blocked";
     const post = async (url, body) => {

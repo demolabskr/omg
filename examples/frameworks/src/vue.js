@@ -1,4 +1,4 @@
-import "omgr/omgr.css";
+import "omg/omgr.css";
 import { createApp } from "vue";
 import App from "./App.vue";
 

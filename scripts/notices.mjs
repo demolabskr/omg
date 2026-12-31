@@ -63,7 +63,7 @@ export function notices(metadata, { roots, sysroot }) {
     groups.set(text, [...(groups.get(text) ?? []), line]);
   }
   return [
-    "omgr의 WebAssembly 파일에는 아래의 라이브러리가 들어 있다. 라이브러리마다의 저작권 고지와 사용 조건이다.",
+    "OMG의 WebAssembly 파일에는 아래의 라이브러리가 들어 있다. 라이브러리마다의 저작권 고지와 사용 조건이다.",
     ...[...groups].map(([text, lines]) => `${RULE}\n${lines.join("\n")}\n${RULE}\n\n${text}`),
     `${RULE}\nRust standard library (MIT OR Apache-2.0) https://github.com/rust-lang/rust\n${RULE}\n\n${standard(sysroot)}`,
   ].join("\n\n") + "\n";

@@ -10,7 +10,7 @@ use axum::Router;
 use axum::body::{Body, to_bytes};
 use axum::http::{HeaderMap, Request, StatusCode, header};
 use calamine::{Data, Reader, Xlsx};
-use omgr_example_orders::{AppState, app};
+use omg_example_orders::{AppState, app};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -648,7 +648,7 @@ async fn host_body_and_static_rules() {
     std::fs::create_dir_all(temp.join("examples/orders/web")).unwrap();
     std::fs::write(temp.join("dist/a.wasm"), b"\0asm").unwrap();
     std::fs::write(temp.join("examples/orders/web/index.html"), "<p>").unwrap();
-    let files = omgr_example_orders::app(AppState::new(), &temp);
+    let files = omg_example_orders::app(AppState::new(), &temp);
     for (path, mime) in [("/dist/a.wasm", "application/wasm"), ("/", "text/html")] {
         let request = Request::get(path)
             .header(header::HOST, "127.0.0.1")

@@ -1,5 +1,5 @@
 // 셀 표현, 묶은 머리글, 조건부 서식과 언어 전환을 한 표에서 본다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 
 const NAMES = ["하늘 노트", "바다 펜", "구름 스탠드", "나무 책꽂이", "이슬 물병", "별빛 가방"];
 const PEOPLE = ["김하늘", "이바다", "박구름", "최나무", "정이슬"];

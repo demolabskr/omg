@@ -5,7 +5,7 @@ test.beforeEach(async ({ page, server }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(`${server}/two.html`);
   await page.evaluate(async () => {
-    const omgr = await import("omgr");
+    const omgr = await import("omg");
     document.body.replaceChildren();
     window.omgr = omgr;
     window.make = async (options = {}) => {
@@ -159,4 +159,104 @@ test("마크업에서 region과 객체 format을 JSON으로 쓴다", async ({ pa
       </omgr-grid>`;
   });
   await expect(page.locator("omgr-grid tbody tr[data-key] td").last()).toContainText("1.234,50");
+});
+
+test("일시 열과 일시 셀은 시차를 적용하고 읽지 못한 시각은 그대로 보인다", async ({ page }) => {
+  const tails = ["T15:00-0330", "T15:00+09", "T15:00z", " 15:00+09:00", "T15:00+0900", "T24:00Z", "t15:00Z"];
+  const expected = await page.evaluate(async (values) => {
+    window.grid = await window.make({
+      columns: [
+        { key: "at", title: "접수", type: "date", format: { time: "short" } },
+        { key: "copy", title: "확인", type: "date", cell: "datetime" },
+      ],
+      rows: values.map((value, i) => ({ key: "k" + i, at: value, copy: value })),
+      locale: "ko", region: { timeZone: "UTC" },
+    });
+    const time = new Intl.DateTimeFormat("ko", { timeZone: "UTC", timeStyle: "short" });
+    const full = new Intl.DateTimeFormat("ko", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
+    return [18.5, 6, 15, 6, 6, null, null].map((hour, i) => {
+      if (hour === null) return [values[i], values[i]];
+      const at = Date.UTC(2026, 6, 1, 0, hour * 60);
+      return [time.format(at), full.format(at)];
+    });
+  }, tails.map((tail) => "2026-07-01" + tail));
+  for (const [i, shown] of expected.entries()) {
+    await expect(page.locator(`omgr-grid tbody tr[data-key="k${i}"] td:not(:has(input))`)).toHaveText(shown);
+  }
+});
+
+test("일시 편집기는 시만 적은 시차를 원래 꼴로 저장한다", async ({ page }) => {
+  await page.evaluate(async () => {
+    window.grid = await window.make({
+      columns: [{ key: "at", title: "접수", type: "date", editable: true, editor: "datetime" }],
+      rows: [{ key: "k1", at: "2026-07-01T15:00+09" }],
+      locale: "ko", region: { timeZone: "UTC" },
+      editing: { when: "manual", save: async () => ({ results: [{ key: "k1", status: "saved" }] }) },
+    });
+    window.grid.editCell("k1", "at");
+  });
+  const input = page.locator("omgr-grid input.omgr-editor-input");
+  await expect(input).toHaveValue("2026-07-01T06:00");
+  await input.fill("2026-07-01T07:30");
+  await input.press("Enter");
+  await expect.poll(() => page.evaluate(() => window.grid.getChanges()[0]?.values.at)).toBe("2026-07-01T16:30+09");
+});
+
+test.describe("브라우저가 서울 시간대일 때", () => {
+  test.use({ timezoneId: "Asia/Seoul" });
+
+  test("시간대가 빠진 일시는 세계시 표의 일시 열과 일시 셀에 적힌 시각으로 보인다", async ({ page }) => {
+    await page.evaluate(async () => {
+      const value = "2026-07-01T15:00";
+      window.grid = await window.make({
+        columns: [
+          { key: "at", title: "접수", type: "date", format: { time: "short" } },
+          { key: "copy", title: "확인", type: "date", cell: "datetime" },
+        ],
+        rows: [{ key: "k1", at: value, copy: value }],
+        locale: "ko", region: { timeZone: "UTC" },
+      });
+    });
+    await expect(page.locator('omgr-grid tbody tr[data-key="k1"] td:not(:has(input))')).toHaveText(["오후 3:00", "2026. 7. 1. 오후 3:00"]);
+  });
+});
+
+test("달력 마지막 분을 그대로 확정하면 원래 일시가 남는다", async ({ page }) => {
+  await page.evaluate(async () => {
+    window.grid = await window.make({
+      columns: [{ key: "at", title: "접수", type: "date", editable: true, editor: "datetime" }],
+      rows: [{ key: "k1", at: "9999-12-31T23:59:59Z" }],
+      locale: "ko", region: { timeZone: "Asia/Seoul" },
+      editing: { when: "manual", save: async () => ({ results: [{ key: "k1", status: "saved" }] }) },
+    });
+    window.grid.editCell("k1", "at");
+  });
+  const input = page.locator("omgr-grid input.omgr-editor-input");
+  await expect(input).toHaveValue("9999-12-31T23:59");
+  await input.press("Enter");
+  await expect(input).toHaveCount(0);
+  expect(await page.evaluate(() => window.grid.getChanges())).toEqual([]);
+});
+
+test("달력 첫날의 일시와 날짜를 그대로 확정하면 변경이 없다", async ({ page }) => {
+  await page.evaluate(async () => {
+    window.grid = await window.make({
+      columns: [
+        { key: "at", title: "접수", type: "date", editable: true, editor: "datetime" },
+        { key: "day", title: "날짜", type: "date", editable: true, editor: "date" },
+      ],
+      rows: [{ key: "k1", at: "0000-01-01T00:00+09:00", day: "0000-01-01" }],
+      locale: "ko", region: { timeZone: "UTC" },
+      editing: { when: "manual", save: async () => ({ results: [{ key: "k1", status: "saved" }] }) },
+    });
+  });
+  const input = page.locator("omgr-grid input.omgr-editor-input");
+  for (const [key, value] of [["at", "0000-01-01T00:00"], ["day", "0000-01-01"]]) {
+    await page.evaluate((column) => window.grid.editCell("k1", column), key);
+    await expect(input).toHaveAttribute("type", "text");
+    await expect(input).toHaveValue(value);
+    await input.press("Enter");
+    await expect(input).toHaveCount(0);
+    expect(await page.evaluate(() => window.grid.getChanges())).toEqual([]);
+  }
 });

@@ -48,14 +48,14 @@ try {
     child.on("close", () => resolve(output));
   }));
   const target = metadata.target_directory;
-  const server = join(target, "debug", windows ? "omgr-example-orders.exe" : "omgr-example-orders");
+  const server = join(target, "debug", windows ? "omg-example-orders.exe" : "omg-example-orders");
   await all([
     run("형식", cargo, ["fmt", "--all", "--check"]),
     run("린트", cargo, ["clippy", "--workspace", "--all-targets", "--locked", "--target-dir", join(target, "clippy"), "--", "-D", "warnings"]),
     run("JavaScript 린트", process.execPath, [join(e2e, "node_modules", "eslint", "bin", "eslint.js"), "."]),
     run("Rust 시험", cargo, ["test", "--workspace", "--locked"]).then(() =>
-      run("예제 서버 빌드", cargo, ["build", "-p", "omgr-example-orders", "--locked"])),
-    run("JavaScript 시험", process.execPath, ["--test", "crates/omgr-web/js/test/*.test.js", "bench/test/*.test.js"]),
+      run("예제 서버 빌드", cargo, ["build", "-p", "omg-example-orders", "--locked"])),
+    run("JavaScript 시험", process.execPath, ["--test", "web/test/*.test.js", "bench/test/*.test.js"]),
     run("배포 빌드", process.execPath, ["scripts/build.mjs", "--examples"]),
   ]);
   const npx = windows ? "npx.cmd" : "npx";

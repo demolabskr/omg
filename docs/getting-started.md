@@ -6,27 +6,27 @@
 
 ## 설치
 
-[rustup](https://rustup.rs)과 Node 22 이상이 필요하다. npm 레지스트리에는 올리지 않는다. GitHub 주소로 설치하고 판마다 붙는 태그(`v0.22.0`)나 커밋으로 고정한다. 설치할 때 소스에서 빌드하므로 처음에는 몇 분이 걸린다.
+[rustup](https://rustup.rs)과 Node 22 이상이 필요하다. npm 레지스트리에는 올리지 않는다. 레지스트리에 있는 `omg`는 이름만 같은 다른 패키지이므로 `npm install omg`로 받지 않는다. GitHub 주소로 설치하고 판마다 붙는 태그(`v0.22.2`)나 커밋으로 고정한다. 설치할 때 소스에서 빌드하므로 처음에는 몇 분이 걸린다.
 
 ```sh
-npm install "git+https://github.com/demolabskr/omgr.git#v0.22.0"
+npm install "git+https://github.com/demolabskr/omg.git#v0.22.2"
 ```
 
 릴리스에 붙은 묶음을 받으면 rustup이 없어도 되고 빌드하지 않는다. 설치하거나, 풀어서 `package/dist`를 그대로 쓴다.
 
 ```sh
-npm install "https://github.com/demolabskr/omgr/releases/download/v0.22.0/omgr-0.22.0.tgz"
+npm install "https://github.com/demolabskr/omg/releases/download/v0.22.2/omg-0.22.2.tgz"
 ```
 
-같은 자리에 있는 `omgr-0.22.0.tgz.sha256`으로 받은 파일을 확인한다. `shasum -a 256 -c omgr-0.22.0.tgz.sha256`
+같은 자리에 있는 `omg-0.22.2.tgz.sha256`으로 받은 파일을 확인한다. `shasum -a 256 -c omg-0.22.2.tgz.sha256`
 
 ## 배열을 보이는 표
 
 검색, 정렬과 쪽 이동을 브라우저가 한다.
 
 ```js
-import { createGrid } from "omgr";
-import "omgr/omgr.css";
+import { createGrid } from "omg";
+import "omg/omgr.css";
 
 await createGrid(document.querySelector("#orders"), {
   rowKey: "code",
@@ -122,7 +122,7 @@ leaving.abort();
 ```
 
 ```js
-import { OmgrGrid, register, fromRest } from "omgr";
+import { OmgrGrid, register, fromRest } from "omg";
 register("orders", fromRest("/api/orders/query"));
 const grid = await new OmgrGrid({ container: "#orders", columns, loadPage: "orders" }).ready;
 const same = await OmgrGrid.fromConfig("/config/orders.json", { container: "#orders" });
@@ -152,10 +152,10 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval
 
 ### 서버 렌더링
 
-`omgr`, `omgr/charts`와 `omgr/devtools`는 서버에서 가져와도 멈추지 않는다. 표를 만드는 일은 브라우저에서만 된다. 서버에서 부르는 코드에 엔진을 싣지 않으려면 브라우저에서만 실행되는 곳에서 가져온다.
+`omg`, `omg/charts`와 `omg/devtools`는 서버에서 가져와도 멈추지 않는다. 표를 만드는 일은 브라우저에서만 된다. 서버에서 부르는 코드에 엔진을 싣지 않으려면 브라우저에서만 실행되는 곳에서 가져온다.
 
 ```js
-const { createGrid } = await import("omgr");
+const { createGrid } = await import("omg");
 ```
 
 ### 옵션이 틀렸을 때

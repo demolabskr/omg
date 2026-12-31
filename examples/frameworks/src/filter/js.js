@@ -1,5 +1,5 @@
 // JavaScript로 만든 같은 필터
-import { definePlugin } from "omgr";
+import { definePlugin } from "omg";
 
 const isRight = (code) => {
   const digits = [...code].filter((letter) => /[0-9]/.test(letter)).map(Number);

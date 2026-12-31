@@ -23,32 +23,37 @@ use crate::views::GROUPS;
 const MAX_DELAY_MS: u64 = 60_000;
 const LOCK_SECONDS: RangeInclusive<f64> = 0.2..=600.0;
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash)]
-#[serde(rename_all = "lowercase")]
-pub enum Route {
-    Query,
-    Prepare,
-    Start,
-    Status,
-    File,
-    Save,
-    Import,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Hash)]
+    pub enum Route {
+        Query => "query",
+        Prepare => "prepare",
+        Start => "start",
+        Status => "status",
+        File => "file",
+        Save => "save",
+        Import => "import",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum ExportMode {
-    #[default]
-    Instant,
-    Queued,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize)]
+    pub enum ExportMode {
+        #[default]
+        Instant => "instant",
+        Queued => "queued",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Requirement {
-    Approval,
-    Reason,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
+    pub enum Requirement {
+        Approval => "approval",
+        Reason => "reason",
+    }
 }
+
+check_names!(Route => "query", ExportMode => "instant", Requirement => "approval");
 
 #[derive(Clone, Copy)]
 struct Fault {

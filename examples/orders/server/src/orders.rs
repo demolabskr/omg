@@ -12,20 +12,23 @@ use crate::error::{ApiResult, Code};
 pub const PAGE_SIZES: [u64; 7] = [10, 20, 30, 50, 100, 200, 500];
 const SEARCH_LIMIT: usize = 200;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
-#[serde(rename_all = "camelCase")]
-pub enum Column {
-    Code,
-    Category,
-    Item,
-    Quantity,
-    Amount,
-    Status,
-    OrderedOn,
-    Buyer,
-    Contact,
-    Memo,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+    pub enum Column {
+        Code => "code",
+        Category => "category",
+        Item => "item",
+        Quantity => "quantity",
+        Amount => "amount",
+        Status => "status",
+        OrderedOn => "orderedOn",
+        Buyer => "buyer",
+        Contact => "contact",
+        Memo => "memo",
+    }
 }
+
+check_names!(Column => "code");
 
 impl Column {
     pub const ALL: [Self; 10] = [

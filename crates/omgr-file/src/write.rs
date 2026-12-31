@@ -83,12 +83,13 @@ pub struct OutHead {
     pub columns: u16,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Align {
-    Start,
-    Center,
-    End,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Align {
+        Start => "start",
+        Center => "center",
+        End => "end",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -136,21 +137,23 @@ pub struct Style {
     pub wrap: Option<bool>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Newline {
-    #[default]
-    Crlf,
-    Lf,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Newline {
+        #[default]
+        Crlf => "crlf",
+        Lf => "lf",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Quote {
-    #[default]
-    Needed,
-    All,
-    None,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Quote {
+        #[default]
+        Needed => "needed",
+        All => "all",
+        None => "none",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -165,28 +168,32 @@ pub struct CsvWrite {
     pub guard: Option<bool>,
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum JsonShape {
-    #[default]
-    Objects,
-    Arrays,
-    Nested,
-    /// 하위 행을 `children` 배열에 담는다. 단계가 없으면 `Objects`와 같다.
-    Tree,
-    /// 한 줄에 객체 하나(JSON Lines). 들여쓰기와 `path`는 쓰지 않는다.
-    Lines,
-    /// `{ "columns": [{ key, title, type }], "rows": [객체] }`
-    Columns,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum JsonShape {
+        #[default]
+        Objects => "objects",
+        Arrays => "arrays",
+        Nested => "nested",
+        /// 하위 행을 `children` 배열에 담는다. 단계가 없으면 `Objects`와 같다.
+        Tree => "tree",
+        /// 한 줄에 객체 하나(JSON Lines). 들여쓰기와 `path`는 쓰지 않는다.
+        Lines => "lines",
+        /// `{ "columns": [{ key, title, type }], "rows": [객체] }`
+        Columns => "columns",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum JsonNames {
-    #[default]
-    Key,
-    Title,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum JsonNames {
+        #[default]
+        Key => "key",
+        Title => "title",
+    }
 }
+
+check_names!(Align => "start", Newline => "crlf", Quote => "needed", JsonShape => "objects", JsonNames => "key");
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", default)]

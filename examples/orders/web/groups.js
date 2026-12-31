@@ -1,5 +1,5 @@
 // 행 묶기와 소계. 위는 브라우저가, 아래는 서버가 묶는다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 import { createApi } from "./api.js";
 import { KINDS, REGIONS, sales, SMALL, STATES } from "./sales.js";
 

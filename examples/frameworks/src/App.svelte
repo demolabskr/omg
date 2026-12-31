@@ -1,6 +1,6 @@
 <script>
   import { setContext } from "svelte";
-  import { OmgrGrid } from "omgr/svelte";
+  import { OmgrGrid } from "omg/svelte";
   import Owner from "./Owner.svelte";
   import { base, columns, makeRows } from "./shared.js";
 

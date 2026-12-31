@@ -1,0 +1,924 @@
+{
+  "version": 1,
+  "description": "열과 연산자에 맞지 않는 속성이나 기준의 오류 경로를 찾는다.",
+  "data": {
+    "columns": [
+      {"key":"name","type":"text"},
+      {"key":"quantity","type":"number"},
+      {"key":"shipped","type":"date"},
+      {"key":"category","type":"select"},
+      {"key":"secret","type":"text","filterable":false},
+      {"key":"org","type":"org"},
+      {"key":"user","type":"user"}
+    ],
+    "rows": []
+  },
+  "cases": [
+    {
+      "name": "없는 열은 키 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"none","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 없는 열은 키 오류다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"none","op":"empty"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].key"}}
+    },
+    {
+      "name": "조건을 막은 열은 키 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"secret","op":"empty"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.key"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 조건을 막은 열은 키 오류다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"secret","op":"empty"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].key"}}
+    },
+    {
+      "name": "글자 열에 이상을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"gte","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 글자 열에 이상을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"name","op":"gte","value":1},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].op"}}
+    },
+    {
+      "name": "숫자 열에 선택을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"in","values":["1"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 숫자 열에 선택을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"in","values":["1"]},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].op"}}
+    },
+    {
+      "name": "숫자 열에 포함을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"contains","value":"1"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 숫자 열에 포함을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"contains","value":"1"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].op"}}
+    },
+    {
+      "name": "날짜 열에 수의 이상을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"gte","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 날짜 열에 수의 이상을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"shipped","op":"gte","value":"2026-01-01"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].op"}}
+    },
+    {
+      "name": "선택 열에 같음을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"equals","value":"a"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 선택 열에 같음을 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"category","op":"equals","value":"a"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].op"}}
+    },
+    {
+      "name": "포함에 기준 글자가 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 포함에 기준 글자가 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"name","op":"contains"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "포함 기준은 빈 글자일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":""},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 포함 기준은 빈 글자일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"name","op":"contains","value":""},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "포함 기준에 수를 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":3},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 포함 기준에 수를 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"name","op":"contains","value":3},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "숫자 기준을 글자로 적을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":"3"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 숫자 기준을 글자로 적을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"gte","value":"3"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "평년의 윤일은 기준일로 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-02-29"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 평년의 윤일은 기준일로 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"shipped","op":"equals","value":"2026-02-29"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "기준일의 달과 날은 두 자리씩 적는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-3-1"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 기준일의 달과 날은 두 자리씩 적는다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"shipped","op":"equals","value":"2026-3-1"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "기준일에는 시각을 붙일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-03-01T00:00"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 기준일에는 시각을 붙일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"shipped","op":"equals","value":"2026-03-01T00:00"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "수의 범위에 끝이 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":3},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 수의 범위에 끝이 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"between","value":3},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].to"}}
+    },
+    {
+      "name": "수의 끝은 시작보다 작을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":3,"to":2},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 수의 끝은 시작보다 작을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"between","value":3,"to":2},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].to"}}
+    },
+    {
+      "name": "끝 날짜가 앞서면 끝 자리를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2026-03-02","to":"2026-03-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 끝 날짜가 앞서면 끝 자리를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"shipped","op":"between","value":"2026-03-02","to":"2026-03-01"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].to"}}
+    },
+    {
+      "name": "이상에 끝을 덧붙일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":3,"to":5},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 이상에 끝을 덧붙일 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"quantity","op":"gte","value":3,"to":5},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].to"}}
+    },
+    {
+      "name": "선택에는 목록이 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 선택에는 목록이 필요하다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"category","op":"in"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].values"}}
+    },
+    {
+      "name": "선택 목록은 비어 있을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":[]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 선택 목록은 비어 있을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"category","op":"in","values":[]},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].values"}}
+    },
+    {
+      "name": "빈 선택 항목의 순번을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["a",""]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values[1]"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 빈 선택 항목의 순번을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"category","op":"in","values":["a",""]},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].values[1]"}}
+    },
+    {
+      "name": "선택 열은 하위를 고를 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["a"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 선택 열은 하위를 고를 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"category","op":"in","values":["a"],"includeChildren":true},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].includeChildren"}}
+    },
+    {
+      "name": "빈 값 검사에 기준을 넣을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"empty","value":"a"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "안쪽 묶음에서도 빈 값 검사에 기준을 넣을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"all":[{"key":"name","op":"contains","value":"가"},{"any":[{"key":"name","op":"empty","value":"a"},{"key":"name","op":"contains","value":"가"}]}]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.all[1].any[0].value"}}
+    },
+    {
+      "name": "글자 조건에 선택 목록을 넣을 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"a","values":["a"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "날짜 범위의 끝도 달력에 있어야 한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2024-01-01","to":"2024-02-30"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "참은 수의 기준이 될 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "글자 배열은 수의 기준이 될 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":["a"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "널인 기준은 빠진 값과 같다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":null},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "선택의 빈 항목은 첫 자리부터 검사한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["",""]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values[0]"}}
+    },
+    {
+      "name": "범위의 끝에 글자로 쓴 수를 받지 않는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":1,"to":"3"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "조직 열의 빈 값 검사에도 하위 포함은 쓸 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"empty","value":null,"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "사용자 열에 같음을 쓰면 연산자 자리에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"equals","value":"a"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에 포함을 쓰면 연산자 자리에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"contains","value":"a"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 목록과 기준을 모두 적으면 쓰지 않는 기준의 자리를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"in","value":"a","values":["a"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜는 범위의 끝을 빼면 그 자리를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2026-12-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "하한이 널이면 기준을 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":null,"to":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "사용자 열은 하위 포함을 허용하지 않는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"in","values":["나"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "글자 열은 하위 포함을 허용하지 않는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"in","values":["A"],"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "선택값이 널이면 목록 누락으로 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":null},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "참거짓은 글자 조건의 기준이 될 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":false},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "빈 문자열 하나를 담은 배열은 포함 조건의 기준이 될 수 없다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":[""]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "글자 기준이 배열이면 항목이 있어도 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"contains","value":["가"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 범위의 양 끝 모두 윤일이 아닌 2월 29일이면 시작값부터 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2027-02-29","to":"2027-02-29"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 같음에 목록을 덧붙이면 목록 자리를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-05-05","values":[]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "윤일의 연도를 두 자리로 적으면 날짜 기준 오류가 난다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"24-02-29"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "조직 선택에서 하위를 켜고 목록을 빼면 목록 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"in","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "기준일에 열세 번째 달을 쓰면 기준의 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-13-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "기준일에 영 일을 쓰면 기준의 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-01-00"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "글자 열에서 lte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"lte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "글자 열에서 gt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"gt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "글자 열에서 lt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"lt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "글자 열에서 between 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"between","value":"가","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "글자 열에서 onOrBefore 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"onOrBefore","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "글자 열에서 onOrAfter 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"onOrAfter","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "숫자 열에서 startsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"startsWith","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "숫자 열에서 endsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"endsWith","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "숫자 열에서 notContains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"notContains","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "숫자 열에서 onOrBefore 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"onOrBefore","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "숫자 열에서 onOrAfter 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"onOrAfter","value":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 contains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"contains","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 startsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"startsWith","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 endsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"endsWith","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 notContains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"notContains","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 in 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"in","values":["2026-01-01"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 lte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"lte","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 gt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"gt","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "날짜 열에서 lt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"lt","value":"2026-01-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 contains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"contains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 startsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"startsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 endsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"endsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 notContains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"notContains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 gte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"gte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 lte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"lte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 gt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"gt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 lt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"lt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 between 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"between","value":"가","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 onOrBefore 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"onOrBefore","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "선택 열에서 onOrAfter 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"onOrAfter","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 contains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"contains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 startsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"startsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 endsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"endsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 notContains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"notContains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 gte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"gte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 lte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"lte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 gt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"gt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 lt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"lt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 between 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"between","value":"가","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 onOrBefore 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"onOrBefore","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "사용자 열에서 onOrAfter 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"user","op":"onOrAfter","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 equals 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"equals","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 startsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"startsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 endsWith 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"endsWith","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 notContains 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"notContains","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 gte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"gte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 lte 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"lte","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 gt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"gt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 lt 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"lt","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 between 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"between","value":"가","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 onOrBefore 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"onOrBefore","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "조직 열에서 onOrAfter 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"org","op":"onOrAfter","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    },
+    {
+      "name": "비지 않은 값 검사에 기준을 덧붙이면 기준 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notEmpty","value":"가"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "선택 목록에 끝값을 덧붙이면 끝값 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"category","op":"in","values":["가"],"to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "빈 값 검사에 끝값을 덧붙이면 끝값 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"empty","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "빈 값 검사에 목록을 덧붙이면 목록 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"empty","values":["가"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "수량의 이상 조건에 목록을 덧붙이면 목록 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gte","value":1,"values":["1"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "수의 범위에 목록을 덧붙이면 목록 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"between","value":1,"to":2,"values":["1"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "글자 같음에 끝값을 덧붙이면 끝값 오류다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"가","to":"나"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "비지 않은 값 검사에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notEmpty","to":"끝"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "비지 않은 값 검사에 목록을 붙이면 목록에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notEmpty","values":["가"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "비지 않은 값 검사에서 하위 포함을 켜면 하위 포함에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"notEmpty","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "날짜 같음에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-03-01","to":"2026-03-02"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "날짜 이전에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"onOrBefore","value":"2026-03-01","to":"2026-03-02"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "날짜 이후에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"onOrAfter","value":"2026-03-01","to":"2026-03-02"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "날짜 같음에서 하위 포함을 켜면 하위 포함에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-03-01","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "수 같음에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"equals","value":3,"to":5},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "수 초과에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"gt","value":3,"to":5},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "수 미만에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"lt","value":3,"to":5},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "수 이하에 끝값을 붙이면 끝값에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"lte","value":3,"to":5},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "수 같음에서 하위 포함을 켜면 하위 포함에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"quantity","op":"equals","value":3,"includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "글자 같음에서 하위 포함을 켜면 하위 포함에서 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"name","op":"equals","value":"가","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "날짜 기준이 없으면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 기준이 수이면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":3},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 기준이 참거짓이면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 기준이 배열이면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":["2026-03-01"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 기준 앞에 공백이 있으면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":" 2026-03-01"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 기준 뒤에 공백이 있으면 기준 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"equals","value":"2026-03-01 "},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "날짜 범위의 끝이 수이면 끝 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2026-03-01","to":3},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "날짜 범위의 끝이 달력에 없는 날이면 끝 위치를 알린다.",
+      "input": {"search":"","filters":{},"condition":{"key":"shipped","op":"between","value":"2026-03-01","to":"2026-04-31"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    }
+  ]
+}

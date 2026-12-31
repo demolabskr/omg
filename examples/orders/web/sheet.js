@@ -1,5 +1,5 @@
 // 붙여넣기, 자동 채우기, 실행 취소, 행의 추가와 복제, 찾기와 바꾸기를 서버 없이 본다. 모든 자료는 가상이다.
-import { createGrid } from "omgr";
+import { createGrid } from "omg";
 
 const STATES = [{ value: "ok", label: "정상" }, { value: "check", label: "점검" }, { value: "hold", label: "보류" }];
 const WEEK = ["월", "화", "수", "목", "금", "토", "일"];

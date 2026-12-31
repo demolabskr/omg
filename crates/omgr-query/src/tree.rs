@@ -157,32 +157,34 @@ fn circles(parents: &[Option<usize>]) -> Vec<usize> {
     found
 }
 
-/// 검색에 일치한 행과 함께 보일 행.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Match {
-    /// 최상위까지의 경로.
-    #[default]
-    Path,
-    /// 일치한 행만.
-    Only,
-    /// 경로와 모든 하위 행.
-    Subtree,
+string_enum! {
+    /// 검색에 일치한 행과 함께 보일 행.
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+    pub enum Match {
+        /// 최상위까지의 경로.
+        #[default]
+        Path => "path",
+        /// 일치한 행만.
+        Only => "only",
+        /// 경로와 모든 하위 행.
+        Subtree => "subtree",
+    }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum TreeOrder {
-    /// 같은 부모 아래에서.
-    Siblings,
-    /// 최상위 행만.
-    Roots,
-    /// 최상위 행을 뺀 나머지만.
-    Children,
-    /// 계층을 풀어 한 목록으로.
-    Flat,
-    /// 받은 순서.
-    Given,
+string_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+    pub enum TreeOrder {
+        /// 같은 부모 아래에서.
+        Siblings => "siblings",
+        /// 최상위 행만.
+        Roots => "roots",
+        /// 최상위 행을 뺀 나머지만.
+        Children => "children",
+        /// 계층을 풀어 한 목록으로.
+        Flat => "flat",
+        /// 받은 순서.
+        Given => "given",
+    }
 }
 
 /// 배열이면 단계마다의 정렬이다. 조회 조건에 정렬이 있으면 그것을 형제 행에 쓴다.
@@ -235,16 +237,19 @@ impl Default for Open {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Scope {
-    #[default]
-    Descendants,
-    Children,
-    Leaves,
-    Shown,
-    Matched,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+    pub enum Scope {
+        #[default]
+        Descendants => "descendants",
+        Children => "children",
+        Leaves => "leaves",
+        Shown => "shown",
+        Matched => "matched",
+    }
 }
+
+check_names!(Match => "path", TreeOrder => "siblings", Scope => "descendants");
 
 /// 한 조건의 결과. 순번은 모두 자료에서의 행 순번이다.
 #[derive(Clone, Debug)]

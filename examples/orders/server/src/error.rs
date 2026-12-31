@@ -9,51 +9,54 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-/// `docs/data.md`, `docs/files.md`와 `docs/editing.md`의 오류 코드. `DETAIL_DENIED`는 상세만 막혔음을,
-/// `IMPORT_REQUEST_CONFLICT`는 같은 요청 키로 다른 내용을 보냈음을 알리는 예제 서버의 코드다.
-/// 저장 요청에서는 `SAVE_REQUEST_CONFLICT`다.
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-pub enum Code {
-    NetworkError,
-    ServerError,
-    AccessDenied,
-    SessionExpired,
-    DetailDenied,
-    QueryInvalid,
-    RowKeyInvalid,
-    ResponseInvalid,
-    ExportNoRows,
-    ExportNoColumns,
-    ExportDenied,
-    ExportScopeChanged,
-    ExportConfirmationExpired,
-    ExportRequestConflict,
-    ExportGenerationFailed,
-    ExportJobNotFound,
-    ExportFileExpired,
-    ExportApprovalRequired,
-    PrintDenied,
-    PrintLimit,
-    PrintNoRows,
-    PrintScopeChanged,
-    FeatureNotConnected,
-    OptionInvalid,
-    FileEncodingInvalid,
-    FileQuoteNeeded,
-    ImportChanged,
-    ImportRequestConflict,
-    SaveRequestConflict,
-    ServerBusy,
-    JobNotFound,
-    JobConflict,
-    JobDownloadsUsed,
-    /// 관리자가 멈췄다.
-    JobStopped,
-    JobTimeout,
-    JobFileTooLarge,
-    JobDailyLimit,
+string_enum! {
+    /// `docs/data.md`, `docs/files.md`와 `docs/editing.md`의 오류 코드. `DETAIL_DENIED`는 상세만 막혔음을,
+    /// `IMPORT_REQUEST_CONFLICT`는 같은 요청 키로 다른 내용을 보냈음을 알리는 예제 서버의 코드다.
+    /// 저장 요청에서는 `SAVE_REQUEST_CONFLICT`다.
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+    pub enum Code {
+        NetworkError => "NETWORK_ERROR",
+        ServerError => "SERVER_ERROR",
+        AccessDenied => "ACCESS_DENIED",
+        SessionExpired => "SESSION_EXPIRED",
+        DetailDenied => "DETAIL_DENIED",
+        QueryInvalid => "QUERY_INVALID",
+        RowKeyInvalid => "ROW_KEY_INVALID",
+        ResponseInvalid => "RESPONSE_INVALID",
+        ExportNoRows => "EXPORT_NO_ROWS",
+        ExportNoColumns => "EXPORT_NO_COLUMNS",
+        ExportDenied => "EXPORT_DENIED",
+        ExportScopeChanged => "EXPORT_SCOPE_CHANGED",
+        ExportConfirmationExpired => "EXPORT_CONFIRMATION_EXPIRED",
+        ExportRequestConflict => "EXPORT_REQUEST_CONFLICT",
+        ExportGenerationFailed => "EXPORT_GENERATION_FAILED",
+        ExportJobNotFound => "EXPORT_JOB_NOT_FOUND",
+        ExportFileExpired => "EXPORT_FILE_EXPIRED",
+        ExportApprovalRequired => "EXPORT_APPROVAL_REQUIRED",
+        PrintDenied => "PRINT_DENIED",
+        PrintLimit => "PRINT_LIMIT",
+        PrintNoRows => "PRINT_NO_ROWS",
+        PrintScopeChanged => "PRINT_SCOPE_CHANGED",
+        FeatureNotConnected => "FEATURE_NOT_CONNECTED",
+        OptionInvalid => "OPTION_INVALID",
+        FileEncodingInvalid => "FILE_ENCODING_INVALID",
+        FileQuoteNeeded => "FILE_QUOTE_NEEDED",
+        ImportChanged => "IMPORT_CHANGED",
+        ImportRequestConflict => "IMPORT_REQUEST_CONFLICT",
+        SaveRequestConflict => "SAVE_REQUEST_CONFLICT",
+        ServerBusy => "SERVER_BUSY",
+        JobNotFound => "JOB_NOT_FOUND",
+        JobConflict => "JOB_CONFLICT",
+        JobDownloadsUsed => "JOB_DOWNLOADS_USED",
+        /// 관리자가 멈췄다.
+        JobStopped => "JOB_STOPPED",
+        JobTimeout => "JOB_TIMEOUT",
+        JobFileTooLarge => "JOB_FILE_TOO_LARGE",
+        JobDailyLimit => "JOB_DAILY_LIMIT",
+    }
 }
+
+check_names!(Code => "NETWORK_ERROR");
 
 impl Code {
     /// 응답과 기록에 쓰는 이름.

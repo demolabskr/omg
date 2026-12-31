@@ -32,15 +32,18 @@ pub struct NewRow<V> {
     pub spot: V,
 }
 
-/// 옮긴 행이 형제 사이에서 놓이는 자리. 순서를 정하지 않았으면 적지 않는다.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Place {
-    First,
-    Last,
-    Before,
-    After,
+string_enum! {
+    /// 옮긴 행이 형제 사이에서 놓이는 자리. 순서를 정하지 않았으면 적지 않는다.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Place {
+        First => "first",
+        Last => "last",
+        Before => "before",
+        After => "after",
+    }
 }
+
+check_names!(Place => "first");
 
 /// 행 하나를 부모 아래의 한 자리로 옮기는 일. 부모가 없으면 최상위다.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

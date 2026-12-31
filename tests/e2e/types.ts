@@ -1,5 +1,5 @@
 // 공개 타입이 실제 사용법과 맞는지 컴파일로 확인한다. 실행하지 않는다.
-import { createGrid, createPivot, createPivotDetail, definePlugin, followSocket, followStream, fromJson, linkGrids, mask, OmgrError, OmgrGrid, setLoadingStyle, showLoading, transferRows, type OmgrPivotElement } from "omgr";
+import { createGrid, createPivot, createPivotDetail, definePlugin, followSocket, followStream, fromJson, linkGrids, mask, OmgrError, OmgrGrid, setLoadingStyle, showLoading, transferRows, type OmgrPivotElement } from "omg";
 
 interface Order { key: string; code: string; quantity: number }
 declare const orders: Order[];

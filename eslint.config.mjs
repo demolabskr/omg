@@ -44,9 +44,9 @@ const rules = {
 export default [
   { ignores: ["**/node_modules/", "**/dist/", "**/dist.next/", "**/build/", "**/pkg/", "**/*.ts", "**/wasm/", "bench/results/", "tests/visual/output/", "test-results/"] },
   { linterOptions: { reportUnusedDisableDirectives: "error" }, rules },
-  { files: ["crates/omgr-web/js/*.js", "tools/**/*.js", "examples/**/*.js"], languageOptions: { globals: { ...both, ...browser } } },
+  { files: ["web/src/*.js", "tools/**/*.js", "examples/**/*.js"], languageOptions: { globals: { ...both, ...browser } } },
   // 시험은 Node에서 돌면서 브라우저에 보낼 함수도 적는다. 페이지에 둔 이름은 여기서 알 수 없고, 쓰지 않는 인수는 준비 코드를 켜는 것이다.
   { files: ["tests/**/*.{js,mjs}", "bench/**/*.{js,mjs}"], languageOptions: { globals: { ...both, ...browser, ...node, } }, rules: { "no-undef": "off", "no-unused-vars": ["error", { args: "none", varsIgnorePattern: "^_", caughtErrors: "none", ignoreRestSiblings: true }] } },
-  { files: ["crates/omgr-web/js/test/**/*.js"], languageOptions: { globals: { ...both, ...browser, ...node } } },
+  { files: ["web/test/**/*.js"], languageOptions: { globals: { ...both, ...browser, ...node } } },
   { files: ["scripts/**/*.mjs", "eslint.config.mjs", "examples/**/vite.config.js"], languageOptions: { globals: { ...both, ...node } } },
 ];

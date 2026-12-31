@@ -98,13 +98,14 @@ struct Output {
     basis: Option<Basis>,
 }
 
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Basis {
-    /// 확인을 요청한 때의 자료.
-    Request,
-    /// 파일을 만들기 시작한 때의 자료.
-    Run,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, PartialEq, Eq, Serialize)]
+    enum Basis {
+        /// 확인을 요청한 때의 자료.
+        Request => "request",
+        /// 파일을 만들기 시작한 때의 자료.
+        Run => "run",
+    }
 }
 
 impl Output {
@@ -488,16 +489,19 @@ fn unchanged(inner: &Inner, user: User, query: &Query, target: &Target, rows: &[
         .is_ok_and(|matched| target.pick(matched, &access).into_iter().eq(rows))
 }
 
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Scope {
-    All,
-    Page,
-    Selected,
-    Cells,
-    /// 사용자가 넣은 조건을 뺀 전체. 화면이 조건을 뺀 `query`를 보낸다.
-    Everything,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+    pub(crate) enum Scope {
+        All => "all",
+        Page => "page",
+        Selected => "selected",
+        Cells => "cells",
+        /// 사용자가 넣은 조건을 뺀 전체. 화면이 조건을 뺀 `query`를 보낸다.
+        Everything => "everything",
+    }
 }
+
+check_names!(Basis => "request", Scope => "all");
 
 impl Scope {
     pub(crate) fn name(self) -> &'static str {

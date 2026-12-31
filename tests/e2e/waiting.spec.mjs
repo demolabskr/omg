@@ -170,7 +170,7 @@ for (const [name, reducedMotion, options] of [["움직임 줄이기", "reduce", 
     await page.emulateMedia({ reducedMotion });
     await page.goto(`${server}/two.html`);
     await page.evaluate(async (given) => {
-      const { createGrid } = await import("omgr");
+      const { createGrid } = await import("omg");
       const place = document.querySelector("main").appendChild(Object.assign(document.createElement("div"), { id: "own" }));
       window.own = await createGrid(place, { rowKey: "key", columns: [{ key: "key", title: "키" }], loadPage: () => new Promise(() => {}), ...given });
     }, options);
@@ -188,7 +188,7 @@ test("다른 시스템의 HTML과 CSS로 스피너를 만들고, 그 CSS는 밖�
   await page.goto(`${server}/two.html`);
   await expect(page.locator("tr[data-key]").first()).toBeVisible();
   const look = await page.evaluate(async () => {
-    const { createGrid, setLoadingStyle, showLoading } = await import("omgr");
+    const { createGrid, setLoadingStyle, showLoading } = await import("omg");
     const html = '<div class="wheel" onclick="window.ran = 1"><b class="omgr-button"></b><script>window.ran = 1</scr' + 'ipt><img src="javascript:window.ran=1" onerror="window.ran = 1"></div>';
     const css = ":root { --size: 24px } .wheel { width: var(--size); animation: turn 1s linear infinite } body, .omgr-button { color: red } @keyframes turn { to { rotate: 1turn } }";
     const before = getComputedStyle(document.body).color;

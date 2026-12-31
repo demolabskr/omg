@@ -1,6 +1,6 @@
 // 차트 예제. 브라우저 처리, 서버 처리, 앱이 정한 자리와 피벗에 차트를 붙인다. 모든 자료는 가상이다.
-import { createGrid, createPivot } from "omgr";
-import { createChart } from "omgr/charts";
+import { createGrid, createPivot } from "omg";
+import { createChart } from "omg/charts";
 import * as engine from "/frameworks/echarts.js";
 import { createApi } from "./api.js";
 import { fields } from "./pivot-fields.js";

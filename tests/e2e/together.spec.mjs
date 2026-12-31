@@ -368,7 +368,7 @@ test("WebSocket, SSE와 앱이 만든 스트림의 결과가 같고, 그만두�
   const [socket, events, own] = await Promise.all([join("kim"), join("kim", { wire: "events" }), join("kim")]);
   // 앱이 만든 스트림: 같은 서버의 SSE를 fetch로 직접 읽는다.
   await own.page.evaluate(async () => {
-    const { followStream } = await import("omgr");
+    const { followStream } = await import("omg");
     const side = omgrExample.sides.kim;
     side.link = followStream(side.grid, ({ position, ready, message, lost }) => {
       const stop = new AbortController();
@@ -417,7 +417,7 @@ test.describe("부하", () => {
   const ready = async (page, server, live) => {
     await page.goto(`${server}/two.html`);
     await page.evaluate(async (options) => {
-      const { createGrid } = await import("omgr");
+      const { createGrid } = await import("omg");
       document.body.innerHTML = '<main id="own"></main>';
       window.grid = await createGrid(document.querySelector("#own"), {
         label: "시세", rowKey: "id", height: 400, paging: "all", columns: [{ key: "name", title: "이름" }, { key: "price", title: "값", type: "number" }],

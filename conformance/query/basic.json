@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "description": "초성으로 찾고 수량으로 거른 뒤 정렬한다.",
+  "data": {
+    "columns": [
+      { "key": "name", "type": "text" },
+      { "key": "quantity", "type": "number" }
+    ],
+    "rows": [
+      { "id": "C", "name": "상자", "quantity": 3 },
+      { "id": "A", "name": "큰 상자", "quantity": 3 },
+      { "id": "B", "name": "상자", "quantity": 12 },
+      { "id": "D", "name": "상자", "quantity": 2 },
+      { "id": "E", "name": "봉투", "quantity": 20 }
+    ]
+  },
+  "cases": [
+    {
+      "name": "수량이 같은 상자는 행 키 오름차순으로 놓는다.",
+      "input": {
+        "search": "ㅅㅈ",
+        "filters": {},
+        "condition": { "key": "quantity", "op": "gte", "value": 3 },
+        "sort": [
+          { "key": "quantity", "direction": "desc" }
+        ]
+      },
+      "action": "query",
+      "expect": {
+        "result": ["B", "A", "C"]
+      }
+    },
+    {
+      "name": "모르는 정렬 열의 위치를 알린다.",
+      "input": {
+        "search": "",
+        "filters": {},
+        "condition": null,
+        "sort": [
+          { "key": "unknown", "direction": "asc" }
+        ]
+      },
+      "action": "query",
+      "expect": {
+        "error": {
+          "code": "QUERY_INVALID",
+          "path": "sort[0].key"
+        }
+      }
+    },
+    {
+      "name": "수량이 2.5보다 큰 행만 남긴다.",
+      "input": {
+        "search": "",
+        "filters": {},
+        "condition": { "key": "quantity", "op": "gt", "value": 2.5 },
+        "sort": []
+      },
+      "action": "query",
+      "expect": {
+        "result": ["C", "A", "B", "E"]
+      }
+    },
+    {
+      "name": "숫자 조건에서 글자는 수가 아니다.",
+      "input": {
+        "search": "",
+        "filters": {},
+        "condition": { "key": "quantity", "op": "gte", "value": "3" },
+        "sort": []
+      },
+      "action": "query",
+      "expect": {
+        "error": { "code": "QUERY_INVALID", "path": "condition.value" }
+      }
+    },
+    {
+      "name": "필요한 조건값을 빼면 그 자리를 알린다.",
+      "input": {
+        "search": "",
+        "filters": {},
+        "condition": { "key": "quantity", "op": "gte" },
+        "sort": []
+      },
+      "action": "query",
+      "expect": {
+        "error": { "code": "QUERY_INVALID", "path": "condition.value" }
+      }
+    }
+  ]
+}
