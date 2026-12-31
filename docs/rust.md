@@ -50,12 +50,15 @@ fn main() -> Result<(), Invalid> {
 - 볼 수 없는 열은 `fields`에 넣지 않는다. 넣으면 결과 건수로 값을 짐작할 수 있다.
 - `Condition`과 `Sort`는 요청의 JSON을 그대로 읽는다. 잘못된 조건은 `Invalid`의 `path`에 자리를 적는다. 값은 담지 않는다.
 - `run`은 `filters`, `condition`, `sort`의 순서로 검사하고 처음 틀린 자리 하나만 알린다. 자리는 `condition.all[1].any[0].value`처럼 적고 배열은 0부터 센다.
+- `text`, `select`, `org`, `user` 열의 유한한 수는 지수 없이 가장 짧게 적은 십진 표기로 비교한다. `-0`은 `"0"`이다. [날짜 열의 밀리초](data.md#날짜-조건)는 `ValueRef::Number`로 넘긴다. `Query.calendar`가 없으면 세계시 날짜로 비교한다. 날짜 열에서는 읽을 수 있는 수를 `YYYY-MM-DDTHH:mm:ss.sssZ`로 바꿔 문자 자리에 놓는다. 시간대를 옮기기 전의 표기다. 범위를 벗어난 수는 숫자 자리에 놓는다.
 - 조건 JSON에 모르는 속성이 있거나 같은 속성이 두 번 나오거나 `op`가 문자열이 아니면 읽기를 거절한다. 빈 묶음도 한 겹으로 세어 32겹까지 읽고, 조회할 때는 [검색 조건](data.md#검색-조건)의 한도를 적용한다.
 - 이름만 있는 값은 `"asc"`, `"duplicate"`처럼 문자열로 적는다. `{"asc":null}`은 거절한다. `{"top":3}`처럼 이름에 값이 딸리면 객체로 적는다.
 - 가린 값은 `mask(rule, value)`로 만든다. 찾기와 정렬에도 가린 값을 넘긴다.
 - 합계와 평균은 `Stats`, 계층은 `Tree`, 묶기는 `GroupView`, 피벗은 `Pivot`이 맡는다.
 
 `omgr_query::Calendar`의 `offsets: Vec<(i64, i32)>`에 시작 분과 시차를 담는다. [서버 요청의 달력](grouping.md)에서 받은 `repeatFrom`은 `repeat_from: Option<i32>`에 담는다. 예를 들어 시차가 늘 9시간인 곳은 `let calendar = omgr_query::Calendar { offsets: vec![(0, 540)], ..Default::default() };`로 쓴다. 날짜 조건을 볼 때는 `Query.calendar`에 이 달력의 참조를 `Some(&calendar)`로 준다. 묶기에도 같은 달력을 쓴다.
+
+[날짜 조건](data.md#날짜-조건)을 받는 서버는 조회에서 읽은 `calendar: Option<Calendar>`를 `calendar.as_ref()`로 빌려 `Query.calendar`에 준다. 달력이 잘못되면 `run`이 오류를 돌려준다.
 
 ## 파일
 

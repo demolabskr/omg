@@ -142,13 +142,13 @@ function formatDate({ date, time, timeZone }, value, locale, region) {
     ...((date || !time) && { dateStyle: date ?? "medium" }),
     ...(time && { timeStyle: time }),
   };
-  if (typeof value === "string") {
+  if (typeof value === "string" || typeof value === "number") {
     const parsed = readDate(value);
     if (!parsed || (parsed.day && time && !date)) return null;
     if (parsed.day) delete options.timeStyle;
     return dateText(parsed, locale, options, zone);
   }
-  if (typeof value !== "number" && !(value instanceof Date)) return null;
+  if (!(value instanceof Date)) return null;
   const at = new Date(value);
   if (Number.isNaN(at.getTime())) return null;
   return intl(Intl.DateTimeFormat, locale, { ...options, ...(zone && { timeZone: zone }) }).format(at);

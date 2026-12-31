@@ -50,8 +50,8 @@ export class LocalSource {
   /** 앱이 setRows로 자료를 직접 줬다. 새로 고칠 때까지 loadRows를 부르지 않는다. */
   #given = false;
   #table = null;
-  /** 표에 시간대를 알렸는지 */
-  #zoned = false;
+  /** 표에 알린 시간대. 알리기 전에는 null이다. */
+  #zoneName = null;
   #keysValid = true;
   #loading = null;
   #version = 0;
@@ -426,17 +426,20 @@ export class LocalSource {
       throw error;
     }
     this.#table = table;
-    this.#zoned = false;
+    this.#zoneName = null;
     this.#derived.forget();
     this.#version += 1;
     this.edition += 1;
   }
 
-  /** 날짜 조건을 처음 쓸 때 화면의 시간대를 알린다. 시간대가 적힌 일시를 화면에 보이는 날짜로 거른다. */
+  /** 날짜 조건을 처음 쓰거나 시간대를 바꾸면 묶음과 같은 달력으로 다시 거른다. */
   #zone(condition) {
-    if (!condition || this.#zoned || !this.#options.columns.some(({ type }) => type === "date")) return;
-    this.#zoned = true;
-    guard(() => this.#table.setCalendar(JSON.stringify(offsetsOf(this.#options.region?.timeZone))));
+    const zone = this.#options.region?.timeZone;
+    if (!condition || this.#zoneName === zone || !this.#options.columns.some(({ type }) => type === "date")) return;
+    guard(() => this.#table.setCalendar(JSON.stringify(offsetsOf(zone))));
+    this.#zoneName = zone;
+    this.#lastQuery = null;
+    this.#derived.forget();
   }
 
   async loadPage(request, context) {
@@ -605,12 +608,14 @@ export class ServerSource {
   #cache;
   #sign;
   #storable;
+  #prepare;
 
   /**
    * `mask(response)`는 행을 가린 응답을, `cache`는 RowCache나 null이다. `sign`은 가리는 규칙을 견줄 값이고
    * `storable(response)`는 규칙이 있는 열의 원문이 응답에 없는지 본다.
    */
-  constructor({ loadPage, verifySelection }, { mask, cache = null, sign = null, storable = () => true }) {
+  constructor({ loadPage, verifySelection }, { mask, prepare = (request) => request, cache = null, sign = null, storable = () => true }) {
+    this.#prepare = prepare;
     this.#load = loadPage;
     this.#mask = mask;
     this.#cache = cache;
@@ -624,6 +629,8 @@ export class ServerSource {
   dispose() {}
 
   async loadPage(request, context) {
+    // 보관할 열쇠와 서버 요청은 같은 시점의 달력을 쓴다.
+    request = this.#prepare(request);
     if (!this.#cache) return this.#mask(await this.#load(request, context));
     const { requestId, ...query } = request;
     const name = JSON.stringify([this.#sign, query]);

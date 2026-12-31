@@ -16,7 +16,6 @@ export class GroupLayer {
   #view;
   #by;
   #subtotal;
-  #calendar;
   #sign = null;
   /** 끌어 옮기는 기준 */
   #drag = null;
@@ -24,10 +23,9 @@ export class GroupLayer {
 
   constructor(view) {
     this.#view = view;
-    const { group, region, initialGroup } = view.options;
+    const { group, initialGroup } = view.options;
     this.#by = group.by;
     this.#subtotal = group.subtotal;
-    this.#calendar = wireCalendar(group.calendar, region);
     this.restore(initialGroup);
     this.list = h("div", { className: "omgr-group-list", role: "list" });
     this.tools = h("div", { className: "omgr-group-tools" });
@@ -151,7 +149,8 @@ export class GroupLayer {
       return wireBy(sorted ? { ...item, direction: sorted.direction } : item);
     });
     const measures = this.#measured.map(({ key, rollup: { kind } }) => ({ key, kind: typeof kind === "function" ? "values" : kind }));
-    return { group: { by, calendar: this.#calendar }, measures };
+    const { group, region } = this.#view.options;
+    return { group: { by, calendar: wireCalendar(group.calendar, region) }, measures };
   }
 
   /** 소계를 보일 열. 가린 열의 합계는 원래 값을 짐작하게 하므로 묻지도 않는다. */

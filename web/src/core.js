@@ -112,3 +112,14 @@ export function randomKey(source = globalThis.crypto) {
   const bytes = source.getRandomValues(new Uint8Array(16));
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
+
+// 엔진은 지수를 쓰지 않고 소수점을 옮겨 적는다.
+export function decimalOf(value) {
+  const [base, exponent] = String(Math.abs(value)).split("e");
+  if (!exponent) return String(value);
+  const digits = base.replace(".", "");
+  const point = Number(exponent) + 1;
+  const sign = value < 0 ? "-" : "";
+  if (point <= 0) return sign + "0." + "0".repeat(-point) + digits;
+  return sign + digits.padEnd(point, "0");
+}

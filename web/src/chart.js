@@ -8,6 +8,7 @@ import { openStage, STAGES } from "./chart-stage.js";
 import { ChartPanel } from "./chart-panel.js";
 import { codeOf, OmgrError } from "./core.js";
 import { button, h, saveBlob, setText } from "./dom.js";
+import { queryRequest } from "./query-request.js";
 import { wireCalendar } from "./group-text.js";
 import { icon } from "./icons.js";
 import { CHART_PIVOT, VIEW } from "./link.js";
@@ -731,7 +732,7 @@ export class Chart {
     }
     const { load } = this.#settings;
     if (!load) throw new OmgrError("FEATURE_NOT_CONNECTED", "load");
-    return load({ query, plan, ...(selection ? { selection } : {}) }, context);
+    return load({ query: queryRequest(query, options, plan.calendar), plan, ...(selection ? { selection } : {}) }, context);
   }
 
   /** 가진 행 몇 개만 센다. */

@@ -561,3 +561,32 @@ for (const [place, direct] of [["화면", 1000], ["작업 스레드", 0]]) {
     await expect.poll(() => call(page, () => window.problems)).toEqual([{ code: "OPTION_INVALID", path: "csv.delimiter" }]);
   });
 }
+
+test("날짜 열의 밀리초는 일시로 내보내고 건수와 JSON의 수는 지킨다", async ({ page, server }) => {
+  const makeFiles = async (value) => {
+    await make(page, server, table(`rows: [{ code: "1", item: "연필", day: ${JSON.stringify(value)}, first: ${JSON.stringify(value)} }],
+      group: ["item"], exporting: { formats: ["csv", "xlsx", "json"], grouped: true },
+      columns: [${columns}[1], { key: "day", title: "주문일", type: "date", rollup: "count" },
+        { key: "first", title: "첫 주문일", type: "date", rollup: "min" }]`));
+    const files = [];
+    for (const name of ["CSV", "엑셀 (XLSX)", "JSON"]) {
+      await call(page, () => window.grid.openExport());
+      await panel(page).getByRole("radio", { name }).check();
+      files.push((await download(page, () => start(page).click())).bytes);
+      await panel(page).getByRole("button", { name: "닫기" }).first().click();
+    }
+    return files;
+  };
+  const [csv, xlsx, json] = await makeFiles(123);
+  const [text, book] = await makeFiles("1970-01-01T00:00:00.123Z");
+  expect(csv.toString()).toContain(",1,1970-01-01T00:00:00.123Z\r\n");
+  expect(csv.toString()).toContain("1970-01-01T00:00:00.123Z");
+  expect(csv).toEqual(text);
+  expect(xlsx).toEqual(book);
+  expect(JSON.parse(json.toString())[0].day).toBe(123);
+});
+
+test("글자와 선택 열의 셀은 지수 없이 수를 적는다", async ({ page, server }) => {
+  const grid = await make(page, server, table('rows: [{ code: "1", item: 1e21 }]'));
+  await expect(grid.rows.first()).toContainText("1000000000000000000000");
+});

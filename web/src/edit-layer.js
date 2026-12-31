@@ -551,7 +551,7 @@ export class EditLayer {
       control = createEditor({
         editor: column.editor, column, value: row[name] ?? null, row, text: text ?? raw, t: view.t, parent: shell,
         formula: formulas && FORMULA_EDITORS.includes(column.editor.kind) ? { view, key, cell, bar, writable: formulas.mayWrite(key, name, stored), typed: text !== null, first: formulas.textOf(key, name) } : null,
-        context: { locale: view.options.region?.number ?? view.options.locale, timeZone: column.cell?.timeZone ?? column.format?.timeZone ?? view.options.region?.timeZone ?? null },
+        context: { locale: view.options.region?.number ?? view.options.locale, timeZone: this.#timeZone(column) },
         commit: () => this.close({ move: null, refocus: true }), cancel: () => this.cancel(), failed: (error) => view.handlerFailed(error),
       });
     } catch (error) {
@@ -1343,8 +1343,13 @@ export class EditLayer {
 
   // ── 검증 ─────────────────────────────────────────────────────
 
+  #timeZone(column) {
+    return column.cell?.timeZone ?? column.format?.timeZone ?? this.#view.options.region?.timeZone ?? null;
+  }
+
   #ruleOf(key, column, value, row) {
     return ruleProblem(column, value, row, {
+      timeZone: this.#timeZone(column),
       t: this.#view.t, failed: (error) => this.#view.handlerFailed(error), taken: (given) => this.#isTaken(key, column.key, given),
     });
   }

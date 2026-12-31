@@ -262,7 +262,7 @@ export interface FindOptions {
   max?: number;
 }
 export interface FindRequest {
-  query: Pick<Query, "search" | "filters" | "condition" | "sort">;
+  query: Pick<QueryRequest, "search" | "filters" | "condition" | "sort" | "calendar">;
   find: Find;
   /** 화면에 보이는 열 */
   columns: string[];
@@ -584,7 +584,7 @@ export interface PrintChoice extends PrintSetup {
 }
 export interface PrintRequest {
   scope: ExportScope;
-  query: Query;
+  query: QueryRequest;
   /** `null`이면 조건에 맞는 행에서 `excludedKeys`를 뺀 것 */
   keys: string[] | null;
   excludedKeys: string[] | null;
@@ -753,7 +753,7 @@ export interface ImportCheckRequest {
   columns: string[];
   /** 사용자가 뺀 행의 키. 전체 교체에서도 지우지 않는다. */
   keep: string[];
-  scope: Query;
+  scope: QueryRequest;
 }
 export interface ImportCheckResult {
   rows: {
@@ -1225,7 +1225,7 @@ export interface PinLimits {
 export interface ColumnOf<Row extends object, Value> extends ColumnLayout {
   /** 셀을 표시하는 방식. 없으면 글자만 보인다. */
   cell?: CellKind<Row>;
-  /** 검색, 조건과 정렬에서 값을 다루는 방식. 기본 `"text"` */
+  /** 검색, 조건과 정렬에서 값을 다루는 방식. 기본 `"text"`. `date` 열의 수는 1970-01-01 세계시 자정부터 센 밀리초다. */
   type?: ColumnType;
   /** 숫자 열은 기본 `"end"` */
   align?: "start" | "center" | "end";
@@ -1612,8 +1612,8 @@ export interface TreeOptions<Row extends object = Record<string, any>> {
   trail?: boolean;
   /** 높이를 정한 표에서 위로 지나간 상위 행을 머리글 아래에 남길지. 다섯 단계까지다. 기본 `false` */
   stick?: boolean;
-  loadChildren?: Registered<(request: { parentKey: string; offset: number; limit: number; depth: number | null; query: Query; match: TreeMatch; sort: TreeSort }, context: Context) => Promise<ChildrenResult<Row>>>;
-  loadLeaves?: Registered<(request: { parentKeys?: string[] | null; keys?: string[]; match: TreeMatch; query: Query }, context: Context) => Promise<{ leaves: { key: string; parents: string[] }[] }>>;
+  loadChildren?: Registered<(request: { parentKey: string; offset: number; limit: number; depth: number | null; query: QueryRequest; match: TreeMatch; sort: TreeSort }, context: Context) => Promise<ChildrenResult<Row>>>;
+  loadLeaves?: Registered<(request: { parentKeys?: string[] | null; keys?: string[]; match: TreeMatch; query: QueryRequest }, context: Context) => Promise<{ leaves: { key: string; parents: string[] }[] }>>;
 }
 
 export interface ChildrenResult<Row extends object = Record<string, any>> {
@@ -1732,7 +1732,13 @@ export interface GridStateV1 {
   selectedKeys: string[];
 }
 
-export interface PageRequest extends Query {
+/** 연결 함수에 보내는 조회. */
+export interface QueryRequest extends Query {
+  /** 날짜를 견주는 조건이 있을 때만 싣는 표의 달력. 묶기 요청의 달력과 같다. */
+  calendar?: GroupRequest["calendar"];
+}
+
+export interface PageRequest extends QueryRequest {
   /** 화면에서 센 조회 번호 */
   requestId: number;
   /** 한 목록으로 보는 방식에서는 구간 번호다. */
@@ -1806,7 +1812,7 @@ export interface CursorResult<Row extends object = Record<string, any>>
 export interface PrepareRequest {
   /** `exporting`을 켜지 않았으면 `"all"`과 `"selected"`뿐이다. */
   scope: ExportScope;
-  query: Query;
+  query: QueryRequest;
   /** 고른 행이나 `"page"`, `"cells"`의 행. 검색 결과 전체를 골랐거나 `scope`가 `"all"`, `"everything"`이면 `null`이다. */
   keys: string[] | null;
   /** 검색 결과 전체를 고른 뒤 뺀 행. 그 밖에는 `null`이다. */
@@ -2196,7 +2202,7 @@ interface CommonOptions<Row extends object> {
   findCells?: Registered<(request: FindRequest, context: Context) => Promise<FindResult<Row>>>;
   aggregates?: AggregateOptions | null;
   /** 고른 행을 모두 받지 않았을 때의 집계. `keys`가 `null`이면 `excludedKeys`를 뺀 검색 결과 전체다. */
-  aggregate?: Registered<(request: { query: Query; keys: string[] | null; excludedKeys: string[] | null; columns: string[]; scope?: "all" }, context: Context) => Promise<Totals>>;
+  aggregate?: Registered<(request: { query: QueryRequest; keys: string[] | null; excludedKeys: string[] | null; columns: string[]; scope?: "all" }, context: Context) => Promise<Totals>>;
   /** `applyChanges`로 받은 변경의 반영 */
   live?: LiveOptions;
   /** 함께 보는 사람의 표시. 기본은 끈 것이다. */
@@ -2228,7 +2234,7 @@ interface CommonOptions<Row extends object> {
   /** 조회한 행의 보관. `storage`와 `loadPage`가 있어야 한다. 기본 `"memory"` */
   cache?: "memory" | CacheOptions | null;
   openDetail?: Registered<(request: { key: string; state: GridState }, context: Context) => void | Promise<void>>;
-  verifySelection?: Registered<(request: { keys: string[]; query: Query }, context: Context) => Promise<string[]>>;
+  verifySelection?: Registered<(request: { keys: string[]; query: QueryRequest }, context: Context) => Promise<string[]>>;
   prepareExport?: Registered<(request: PrepareRequest, context: Context) => Promise<PrepareResult>>;
   startExport?: Registered<(request: StartRequest, context: Context) => Promise<ExportJob>>;
   getExportStatus?: Registered<(request: { jobId: string }, context: Context) => Promise<ExportJob>>;
@@ -2696,7 +2702,7 @@ export interface PivotState extends PivotLayout {
 
 /** 서버에 보내는 계산 방법. `omgr-query`의 `PivotPlan`으로 그대로 읽는다. */
 export interface PivotRequest {
-  query: Query;
+  query: QueryRequest;
   plan: {
     rows: unknown[];
     columns: unknown[];
@@ -2739,7 +2745,7 @@ export interface PivotDetailRequest extends PivotRequest {
   page: number;
   pageSize: number;
   /** 원본의 표에서 더 좁힌 조건. `detail.grid.permissions`로 검색이나 조건을 열었을 때만 값이 있다. */
-  within: Pick<Query, "search" | "filters" | "condition">;
+  within: Pick<QueryRequest, "search" | "filters" | "condition" | "calendar">;
 }
 
 export interface PivotSpotInfo {

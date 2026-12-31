@@ -23,7 +23,7 @@ const chart = createChart(grid, { engine: echarts, x: "region", values: [{ key: 
 | `x`, `series` | 열의 키나 [묶는 기준](grouping.md#행-묶기). `{ key, unit }`, `{ key, steps }`. 피벗에서는 쓰지 않는다. |
 | `values` | 넷까지. `{ key, kind, format }`. 적지 않으면 건수다. 계열로 나누면 하나만 쓴다. |
 | `data` | `result`(기본), `group`, `selected`, `cells` |
-| `load(request)` | 서버 처리에서 집계를 묻는다. 요청과 응답은 피벗의 `loadPivot`과 같고, 고른 행만 셀 때 `selection: { all, keys }`를 더 보낸다. |
+| `load(request)` | 서버에 [날짜 조건의 달력](data.md#날짜-조건)을 담은 `query`와 집계 계획 `plan`을 보낸다. 응답은 피벗의 `loadPivot`과 같고, 고른 행만 셀 때 `selection: { all, keys }`를 더 보낸다. |
 | `title`, `subtitle` | 제목이 없으면 «지역별 금액 합계»처럼 만든다. |
 | `order` | `name`(기본), `desc`, `asc` |
 | `labels` | `null`(기본)이면 자리가 넉넉할 때만 값을 적는다. |
@@ -52,6 +52,7 @@ const chart = createChart(grid, { engine: echarts, x: "region", values: [{ key: 
 - 볼 수 없거나 가린 열은 축과 값에서 빠진다. 권한을 잃으면 그린 값과 표로 보기의 값도 지운다.
 - 표의 상태에 `focus`(고른 항목의 조건)와 `chart`(구성)가 들어간다. 사용자가 적은 `condition`에는 섞지 않는다. 조회, 내보내기와 인쇄의 요청에는 둘을 합친 조건이 간다.
 - 날짜 단위(`unit`)나 숫자 구간(`steps`)으로 나눈 축에서 빈 묶음을 고르면 `{ any: [{ key, op: "empty" }, { key, op: "unreadable" }] }`로 조회한다. 단위와 구간이 없으면 `{ key, op: "empty" }`만 쓴다.
+- 글자와 선택 열에서는 수 `1001`과 글자 `"1001"`을 한 항목으로 센다. 이 항목을 고르면 두 값이 모두 남는다. 날짜 열의 밀리초는 [날짜 조건](data.md#날짜-조건)과 같은 시간대로 옮겨 묶는다.
 - 단위 없이 묶은 날짜 원문이나 숫자 열의 `"미정"`처럼 조건으로 나타낼 수 없는 항목은 골라도 표를 좁히지 않는다.
 - 숫자 열에서 글자 `"12"`와 수 `12`는 묶음 이름이 같아 구별할 수 없다. 어느 쪽을 골라도 수 `12`가 든 행만 남고 글자 `"12"`가 든 행은 빠진다.
 - 날짜 묶음을 고르면 그 기간의 첫날부터 마지막 날까지 조회한다. 주는 `weekStart`로 정한 다음 주의 전날까지다. 첫 주와 첫 회계연도는 `0000-01-01`부터, 마지막 주와 마지막 회계연도는 `9999-12-31`까지만 잡는다.

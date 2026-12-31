@@ -141,6 +141,26 @@ test("경계 없는 구간을 고르면 숫자가 든 행만 남는다", async (
   await expect(own.locator(".omgr-chips")).toContainText("차트에서 고름: 금액 모든 값");
 });
 
+for (const type of ["text", "select", "date"]) {
+  test(`${type} 열에서 수가 든 차트 항목을 고르면 그 두 행만 남는다`, async ({ page, server }) => {
+    const date = type === "date";
+    const pair = date ? [54000000, "1970-01-01T15:00:00.000Z", 0] : [1001, "1001", "다름"];
+    const axis = date ? '{ key: "v", unit: "day" }' : '"v"';
+    const own = await make(page, server, `{
+      region: { timeZone: "Asia/Seoul" },
+      columns: [{ key: "v", title: "항목", type: "${type}", options: [{ value: "1001", label: "1001" }] }],
+      rows: ${JSON.stringify(pair)}.map((v, i) => ({ id: "o" + i, v }))
+    }`, `{ x: ${axis}, values: [{ key: null, kind: "rows" }] }`);
+    await tool(own, "표로 보기").click();
+    const item = own.locator(".omgr-chart-table button").filter({ hasText: date ? "1970년 1월 2일" : "1001" });
+    await expect(item).toHaveCount(1);
+    await item.click();
+    const rows = own.locator("tbody tr[data-key^=o]");
+    await expect(rows).toHaveCount(2);
+    expect(await rows.evaluateAll((list) => list.map((row) => row.dataset.key))).toEqual(["o0", "o1"]);
+  });
+}
+
 for (const axis of ['{ key: "day", unit: "month" }', '{ key: "amount", steps: { size: 500 } }']) {
   test(`빈 묶음을 누르면 읽지 못한 값까지 남는다 ${axis}`, async ({ page, server }) => {
     const own = await make(page, server, `{ rows: orders.map((row, i) => i < 3 ? { ...row, day: [null, "미정", "2026-13-45"][i], amount: [null, "12", false][i] } : row) }`, `{ x: ${axis}, values: [{ key: null, kind: "rows" }] }`);
@@ -236,6 +256,18 @@ test("보기에 차트를 저장하고 색을 바꿔도 다른 보기는 그대�
   // 볼 수 없는 열을 쓴 보기는 그 부분만 처음 구성으로 둔다.
   await run(page, () => chart.restore({ x: "gone", series: "none", type: "bar" }));
   await expect(own.locator(".omgr-chart-note")).toContainText("볼 수 없는 열");
+});
+
+test("차트의 날짜 조건에만 계획과 같은 달력을 싣는다", async ({ page, server }) => {
+  const source = `{ ...api("kim").sales(2).grid, region: { timeZone: "Asia/Seoul" },
+    columns: [{ key: "region", title: "지역" }, { key: "ordered", title: "주문일", type: "date" }] }`;
+  await make(page, server, source, '{ x: "region", load: (request, context) => { asks.push(request); return api("kim").sales(2).pivot.loadPivot(request, context); } }');
+  await expect.poll(() => run(page, () => asks.length)).toBe(1);
+  expect(await run(page, () => "calendar" in asks[0].query)).toBe(false);
+  await run(page, () => grid.setCondition({ key: "ordered", op: "equals", value: "2026-07-02" }));
+  await expect.poll(() => run(page, () => asks.at(-1).query.condition?.value)).toBe("2026-07-02");
+  const { query, plan } = await run(page, () => asks.at(-1));
+  expect(query.calendar).toEqual(plan.calendar);
 });
 
 test("서버가 전체를 집계하고 권한이 없으면 차트도 지운다", async ({ page, server }) => {

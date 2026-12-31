@@ -6,19 +6,19 @@
 
 ## 설치
 
-[rustup](https://rustup.rs)과 Node 22 이상이 필요하다. npm 레지스트리에는 올리지 않는다. 레지스트리에 있는 `omg`는 이름만 같은 다른 패키지이므로 `npm install omg`로 받지 않는다. GitHub 주소로 설치하고 판마다 붙는 태그(`v0.22.2`)나 커밋으로 고정한다. 설치할 때 소스에서 빌드하므로 처음에는 몇 분이 걸린다.
+[rustup](https://rustup.rs)과 Node 22 이상이 필요하다. npm 레지스트리에는 올리지 않는다. 레지스트리에 있는 `omg`는 이름만 같은 다른 패키지이므로 `npm install omg`로 받지 않는다. GitHub 주소로 설치하고 판마다 붙는 태그(`v0.22.3`)나 커밋으로 고정한다. 설치할 때 소스에서 빌드하므로 처음에는 몇 분이 걸린다.
 
 ```sh
-npm install "git+https://github.com/demolabskr/omg.git#v0.22.2"
+npm install "git+https://github.com/demolabskr/omg.git#v0.22.3"
 ```
 
 릴리스에 붙은 묶음을 받으면 rustup이 없어도 되고 빌드하지 않는다. 설치하거나, 풀어서 `package/dist`를 그대로 쓴다.
 
 ```sh
-npm install "https://github.com/demolabskr/omg/releases/download/v0.22.2/omg-0.22.2.tgz"
+npm install "https://github.com/demolabskr/omg/releases/download/v0.22.3/omg-0.22.3.tgz"
 ```
 
-같은 자리에 있는 `omg-0.22.2.tgz.sha256`으로 받은 파일을 확인한다. `shasum -a 256 -c omg-0.22.2.tgz.sha256`
+같은 자리에 있는 `omg-0.22.3.tgz.sha256`으로 받은 파일을 확인한다. `shasum -a 256 -c omg-0.22.3.tgz.sha256`
 
 ## 배열을 보이는 표
 

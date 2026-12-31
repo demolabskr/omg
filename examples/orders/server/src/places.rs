@@ -10,8 +10,8 @@ use axum::extract::State;
 use axum::extract::rejection::BytesRejection;
 use axum::http::HeaderMap;
 use omgr_query::{
-    Condition, Field, FieldType, Match, Open, Query, Scope, Shape, Sort, Stats, Table, Tree,
-    TreePlan, TreeSort, Value as Cell,
+    Calendar, Condition, Field, FieldType, Match, Open, Query, Scope, Shape, Sort, Stats, Table,
+    Tree, TreePlan, TreeSort, Value as Cell,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -113,6 +113,7 @@ struct Asked {
     #[serde(default)]
     filters: BTreeMap<String, String>,
     condition: Option<Condition>,
+    calendar: Option<Calendar>,
     #[serde(default)]
     sort: Vec<Sort>,
 }
@@ -184,7 +185,7 @@ impl Forest {
             filters: &asked.filters,
             condition: asked.condition.as_ref(),
             sort: &asked.sort,
-            calendar: None,
+            calendar: asked.calendar.as_ref(),
         };
         let shape =
             Shape::new(&table, &fields, &query, &tree, plan).map_err(|_| Code::QueryInvalid)?;

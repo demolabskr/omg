@@ -1,6 +1,7 @@
 // 집계한 결과를 그릴 자료로 바꾸고, 고른 항목을 표의 조건으로 바꾼다. DOM과 차트 엔진은 모른다.
 
 import { focusItems, normalize } from "./condition-model.js";
+import { decimalOf } from "./core.js";
 import { periodOf } from "./dates.js";
 import { byText, groupText, wireBy } from "./group-text.js";
 import { adds, isRound, MAX_ROWS, MAX_SERIES, mayStack } from "./options-chart.js";
@@ -182,17 +183,6 @@ function rulesOf(by, token, column, calendar) {
     return Number.isFinite(value) && decimalOf(value) === token ? [{ key, op: "equals", value }] : null;
   }
   return [{ key, op: "in", values: [token] }];
-}
-
-// 엔진은 지수를 쓰지 않고 소수점을 옮겨 적는다.
-function decimalOf(value) {
-  const [base, exponent] = String(Math.abs(value)).split("e");
-  if (!exponent) return String(value);
-  const digits = base.replace(".", "");
-  const point = Number(exponent) + 1;
-  const sign = value < 0 ? "-" : "";
-  if (point <= 0) return sign + "0." + "0".repeat(-point) + digits;
-  return sign + digits.padEnd(point, "0");
 }
 
 /** 그 축의 항목으로 표를 좁힐 수 있는지 */

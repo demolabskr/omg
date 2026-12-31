@@ -66,6 +66,7 @@ tree.loadLeaves({ parentKeys, match, query } | { keys, match, query }, { signal 
 
 - `page`가 `roots`나 `children`이면 `loadPage`는 최상위 행만 주고 `total`도 최상위 행의 수다. 펼치면 그 부모의 `loadChildren`만 부른다. 접었다 펼치면 받은 것을 다시 쓴다. 조건, 정렬이나 권한이 바뀌거나 새로 고치면 버린다.
 - `depth`는 함께 받고 싶은 단계 수다. 서버가 하위 행을 함께 보내면 `nodes[].parent`로 이어 붙인다.
+- `loadChildren`과 `loadLeaves`는 [날짜 조건의 달력](data.md#날짜-조건)을 `query.calendar`에서 읽는다.
 - `page`가 `rows`이거나 한 목록이면 서버가 펼친 행까지 순서대로 편 목록에서 구간을 잘라 준다. 이때만 `open: { depth, except }`와 `maxDepth`를 보내고, `nodes`에 `depth`(0부터)와 `open`(펼칠 수 없으면 `null`)도 적는다. `depth`단계까지 펼치되(`null`이면 모두) `except`의 행은 반대다.
 - `children`은 하위 행의 수, `leaves`는 고를 수 있는 맨 아래 행의 수다. `matched: false`는 경로를 보이려고 더한 행이다. `rollup`은 서버가 계산한 소계다. 표는 일부만 받은 행으로 소계를 만들지 않는다.
 - `loadLeaves`는 `select: "all"`에서 아직 받지 않은 하위 행을 고를 때 부른다. `parentKeys`가 `null`이면 조건에 맞는 전체다. 서버는 고를 수 있는 행만, 맨 아래 행의 키와 상위 행의 키를 준다.

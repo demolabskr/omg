@@ -34,6 +34,83 @@ const names = (page) => page.locator("tr.omgr-heading").evaluateAll((rows) => ro
 const heading = (page, name) => page.locator("tr.omgr-heading").filter({ has: page.locator("strong", { hasText: new RegExp(`^${name}$`) }) });
 const chips = (page) => page.locator(".omgr-group-chip .omgr-chip-text");
 
+for (const type of ["text", "select"]) {
+  test(`${type} 열에서 수와 글자가 같은 묶음으로 펼쳐진다`, async ({ page, server }) => {
+    const codes = ["1001", "1002"];
+    const grid = await make(page, server, `{
+      label: "코드", rowKey: "id", group: ["v"],
+      columns: [{ key: "n", title: "번호" }, { key: "v", title: "코드", type: "${type}", options: ${JSON.stringify(codes.map((value) => ({ value, label: value })))} }],
+      rows: [{ id: "a", n: "가", v: 1001 }, { id: "b", n: "나", v: "1001" }, { id: "c", n: "다", v: 1002 }]
+    }`);
+    const groups = await names(page);
+    expect(groups).toEqual(["1001 2건", "1002 1건"]);
+    await heading(page, "1001").locator(".omgr-twisty").click();
+    expect((await grid.keys()).slice(1, 3)).toEqual(["a", "b"]);
+    await run(page, () => grid.setGroup([]));
+    for (const [i, code] of codes.entries()) {
+      await run(page, (code) => grid.setCondition({ key: "v", op: "in", values: [code] }), code);
+      await grid.settle();
+      expect(groups[i]).toBe(`${code} ${(await grid.keys()).length}건`);
+    }
+  });
+}
+
+test("서울에서 세계시로 바꿔 다시 조회하면 날짜 조건과 일 묶음의 건수가 맞는다", async ({ page, server }) => {
+  const grid = await make(page, server, `{
+    label: "접수", rowKey: "id", locale: "ko", region: { timeZone: "Asia/Seoul" }, group: { by: [] },
+    columns: [{ key: "v", title: "접수", type: "date" }],
+    rows: [54000000, "1970-01-01T15:00:00Z", 0, -1.9].map((v, i) => ({ id: String(i), v }))
+  }`);
+  const choose = (value) => run(page, (value) => grid.setCondition({ key: "v", op: "equals", value }), value);
+  await choose("1970-01-01");
+  await grid.settle();
+  expect(await grid.keys()).toEqual(["2", "3"]);
+  await run(page, () => {
+    grid.setRegion({ timeZone: "UTC" });
+    grid.refresh();
+  });
+  await grid.settle();
+  expect(await grid.keys()).toEqual(["0", "1", "2"]);
+  await run(page, () => grid.setCondition(null));
+  await run(page, () => grid.setGroup([{ key: "v", unit: "day" }]));
+  await grid.settle();
+  const days = await names(page);
+  expect(days).toEqual(["1969년 12월 31일 1건", "1970년 1월 1일 3건"]);
+  await run(page, () => grid.setGroup([]));
+  for (const [i, day] of ["1969-12-31", "1970-01-01"].entries()) {
+    await choose(day);
+    await grid.settle();
+    expect(days[i].split(" ").at(-1)).toBe(`${(await grid.keys()).length}건`);
+  }
+});
+
+test("밀리초로 준 일시를 서울 날짜로 묶고 고르고 정렬한다", async ({ page, server }) => {
+  const grid = await make(page, server, `{
+    label: "접수", rowKey: "id", locale: "ko", region: { timeZone: "Asia/Seoul" },
+    columns: [{ key: "v", title: "접수", type: "date", sortable: true, cell: { kind: "date", dateStyle: "long" } }],
+    rows: [54000000, "1970-01-01T14:59:59.999Z", "1970-01-01T15:00:00.000Z", 253402300800000, -62167219200001, 1e16]
+      .map((v, i) => ({ id: String(i), v })),
+    group: { by: [{ key: "v", unit: "day" }] }
+  }`);
+  await run(page, () => grid.expandAll());
+  await grid.settle();
+  expect(await names(page)).toContain("1970년 1월 2일 2건");
+  await expect(grid.row("0")).toContainText("1970년 1월 2일");
+  for (const [i, value] of [253402300800000, -62167219200001, 1e16].entries()) {
+    await expect(grid.row(String(i + 3))).toContainText(String(value));
+  }
+  await run(page, () => grid.setGroup([]));
+  await run(page, () => grid.setSort("v", "asc"));
+  await grid.settle();
+  expect(await grid.keys()).toEqual(["4", "3", "5", "1", "0", "2"]);
+  await run(page, () => grid.setCondition({ key: "v", op: "equals", value: "1970-01-02" }));
+  await grid.settle();
+  expect(await grid.keys()).toEqual(["0", "2"]);
+  await run(page, () => grid.setCondition({ key: "v", op: "unreadable" }));
+  await grid.settle();
+  expect(await grid.keys()).toEqual(["4", "3", "5"]);
+});
+
 test("기준의 순서를 바꾸고 접었다 펴도 원본, 선택과 소계가 그대로다", async ({ page, server }) => {
   const grid = await make(page, server, orders('["region"]'));
   expect(await headings(page)).toEqual(["지역 부산5건 40", "지역 서울5건 15"]);
@@ -294,6 +371,65 @@ test("묶기를 보기에 저장하고 볼 수 없는 열은 뺀다", async ({ p
   // 없어진 열로 묶은 상태를 열어도 남은 기준으로 묶는다.
   await make(page, server, orders("true", `initialState: ${JSON.stringify(kept)},`).replace('{ key: "region", title: "지역" }, ', ""));
   expect(await names(page)).toEqual(["문구 6건", "도서 4건"]);
+});
+
+test("날짜 조건만 달력을 받아 묶기와 같은 기준을 쓰고 상태에는 남기지 않는다", async ({ page, server }) => {
+  const grid = await make(page, server, `{
+    label: "판매", rowKey: "id", region: { timeZone: "Asia/Seoul" },
+    group: { by: ["region"], weekStart: 7, fiscalStart: "04-01" },
+    columns: [{ key: "region", title: "지역" }, { key: "ordered", title: "주문일", type: "date" }],
+    loadPage: async (request, context) => {
+      calls.push(request);
+      const { createApi } = await import("/api.js");
+      return createApi("kim").sales(2).grid.loadPage(request, context);
+    }
+  }`);
+  expect(await run(page, () => "calendar" in calls[0])).toBe(false);
+  await run(page, () => grid.setCondition({ key: "ordered", op: "onOrAfter", value: "2026-07-02" }));
+  await grid.settle();
+  const asked = await run(page, () => calls.at(-1));
+  expect(asked.calendar).toEqual(asked.tree.group.calendar);
+  expect(asked.calendar).toMatchObject({ weekStart: 7, fiscalMonth: 4 });
+  expect(await grid.state()).not.toHaveProperty("calendar");
+  await run(page, () => {
+    grid.setRegion({ timeZone: "Pacific/Auckland" });
+    grid.refresh();
+  });
+  await grid.settle();
+  const next = await run(page, () => calls.at(-1));
+  expect(next.calendar).toEqual(next.tree.group.calendar);
+  expect(next.calendar).not.toEqual(asked.calendar);
+  await run(page, () => grid.setCondition(null));
+  await grid.settle();
+  expect(await run(page, () => "calendar" in calls.at(-1))).toBe(false);
+});
+
+test("서버에서 자정 부근 일시를 표에 보이는 날짜로 거른다", async ({ page, server }) => {
+  const grid = await make(page, server, `{
+    loadPage: async (request, { signal }) => {
+      calls.push(request);
+      const response = await fetch("/api/sales/query?rows=2", {
+        method: "POST", signal, headers: { "x-demo-user": "kim", "content-type": "application/json" }, body: JSON.stringify(request),
+      });
+      return response.json();
+    },
+    region: { timeZone: "Asia/Seoul" }, locale: "ko-KR", rowKey: "id", label: "판매",
+    columns: [{ key: "ordered", title: "주문일", type: "date", cell: "date" }]
+  }`);
+  const row = grid.row("s-000001");
+  await expect(row).toContainText("2026. 7. 2.");
+  for (const [value, op] of [["2026-07-02", "equals"], ["2026-07-02", "between"], ["2026-07-01", "equals"]]) {
+    await run(page, (condition) => grid.setCondition(condition), { key: "ordered", op, value, ...(op === "between" ? { to: value } : {}) });
+    await grid.settle();
+    await expect(row).toHaveCount(value === "2026-07-02" ? 1 : 0);
+  }
+  await run(page, () => grid.setCondition(null));
+  await grid.settle();
+  expect(await run(page, () => grid.runCommand("filterByValue", { key: "s-000001", column: "ordered" }))).toBe(true);
+  await grid.settle();
+  await expect(row).toBeVisible();
+  expect(await run(page, () => calls.at(-1).condition.value)).toBe("2026-07-02");
+  expect(await run(page, () => Object.hasOwn(grid.getState(), "calendar"))).toBe(false);
 });
 
 test("서버에서 묶은 결과가 브라우저와 같고 접은 묶음의 원본은 오지 않는다", async ({ page, server }) => {

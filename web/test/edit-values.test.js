@@ -192,3 +192,37 @@ test("일시 편집기는 달력 양 끝의 분을 보이고 범위 밖의 날�
   assert.deepEqual(readInput(editor, "9999-12-31T23:58", "9999-12-31T22:00+09", utc), { error: "date" });
   assert.deepEqual(readInput(editor, "9999-12-30T23:58", last, seoul), { value: "9999-12-30T14:58:00Z" });
 });
+
+test("날짜의 아래끝과 위끝은 밀리초를 셀의 시각으로, 시간대가 적힌 한계는 실제 순간으로 견준다", () => {
+  const problem = (rules, value, timeZone = "Asia/Seoul") => ruleProblem({ type: "date", rules }, value, {}, { t: (key) => key, timeZone });
+  const july = { min: "2026-07-01", max: "2026-07-31" };
+  assert.equal(problem(july, Date.UTC(2026, 5, 30, 15)), null);
+  assert.equal(problem(july, Date.UTC(2026, 6, 31, 15)), "rule.max");
+  assert.equal(problem({ max: "2026-07-01" }, Date.UTC(2026, 6, 2, 1), "America/New_York"), null);
+  assert.equal(problem({ min: "2026-07-01T09:00" }, Date.UTC(2026, 6, 1, 1)), null);
+  assert.equal(problem({ max: "1970-01-01T09:00+09" }, 1), "rule.max");
+  assert.equal(problem({ min: "2026-01-01" }, Date.UTC(2020, 0)), "rule.min");
+  assert.equal(problem({ max: "1970-01-01" }, 1), null);
+  assert.equal(ruleProblem({ type: "number", rules: { max: 1 } }, 2, {}, { t: (key) => key }), "rule.max");
+});
+
+test("붙여넣기와 찾아 바꾸기는 날짜를 열의 시간대로 읽는다", () => {
+  const column = { editor: { kind: "date" } };
+  for (const [timeZone, hour] of [["Asia/Seoul", -9], ["America/New_York", 5]]) {
+    assert.deepEqual(readClip(column, "2026-01-01", { before: 0, timeZone }), { value: Date.UTC(2026, 0, 1, hour) });
+  }
+});
+
+test("자정을 건너뛴 날은 첫 시각으로 저장하고 일시 편집기는 건너뛴 시각을 거절한다", () => {
+  for (const [timeZone, day, first] of [
+    ["Africa/Cairo", "2026-04-24", "2026-04-23T22:00Z"],
+    ["America/Santiago", "2026-09-06", "2026-09-06T04:00Z"],
+    ["Asia/Beirut", "2026-03-29", "2026-03-28T22:00Z"],
+  ]) {
+    const editor = { kind: "date" };
+    const { value } = readInput(editor, day, 0, { timeZone });
+    assert.equal(value, Date.parse(first));
+    assert.equal(inputText(editor, value, { timeZone }), day);
+    assert.deepEqual(readInput({ kind: "datetime" }, day + "T00:00", 0, { timeZone }), { error: "gap" });
+  }
+});

@@ -103,7 +103,7 @@ region: { timeZone: "Asia/Seoul", number: "ko-KR", currency: "KRW" }
 - `en-US`, `th-TH`처럼 지역이 붙은 태그는 등록하지 않아도 `en`, `th`의 문구를 쓴다. 숫자와 날짜는 받은 태그 그대로 표시한다. 지역을 빼도 등록한 언어가 없으면 `OPTION_INVALID`다.
 - 모르는 문구 키는 건너뛴다. 판이 바뀌어 키가 없어져도 표는 그대로 뜬다. 개발 도구의 `checkOptions`가 그런 키를 알려 준다.
 - 열, 묶음, 필터와 선택 값의 이름에는 `{ ko: "수량", en: "Quantity" }`를 쓸 수 있다.
-- `setLocale()`과 `setRegion(region)`은 조건과 선택을 남긴 채 바꾼다.
+- `setLocale()`과 `setRegion(region)`은 조건과 선택을 남긴 채 바꾼다. `setRegion()`은 다시 조회하지 않는다. 브라우저와 서버에서 처리하는 표 모두 날짜 조건이나 날짜 단위 묶음이 있으면 시간대를 바꾼 뒤 `refresh()`를 불러야 화면의 행이 새 시간대의 날짜와 맞는다.
 
 ### 오른쪽에서 왼쪽으로 쓰는 언어
 

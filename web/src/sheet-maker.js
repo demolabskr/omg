@@ -3,6 +3,7 @@
 import { cellText, linkOf } from "./cell-kinds.js";
 import { OmgrError } from "./core.js";
 import { groupText, wireBy, wireCalendar } from "./group-text.js";
+import { dateValue } from "./dates.js";
 import { readCalendar } from "./options-group.js";
 import { headingText, outline } from "./outline.js";
 import { headOf } from "./print-model.js";
@@ -203,7 +204,9 @@ export async function sheetOf(view, { name, rows, keys, values, format = "xlsx",
   const dressed = shown && view.tree ? view.tree.dressed(rows) : (row) => row;
   const pick = (base, row, seen) => {
     const column = view.columnOf(row[rowKey], base.key, row);
-    return shown ? cellText(column, seen[column.key], seen, cellContext) : exact(column.blank ? null : row[column.key]);
+    if (shown) return cellText(column, seen[column.key], seen, cellContext);
+    const value = column.blank ? null : row[column.key];
+    return exact(format !== "json" && column.type === "date" ? dateValue(value) : value);
   };
   /** 열 뒤에 붙이는 링크의 주소와 그림. 엔진이 이 자리를 셀의 값으로 쓰지 않는다. */
   const extra = (row) => [
@@ -221,8 +224,10 @@ export async function sheetOf(view, { name, rows, keys, values, format = "xlsx",
       return [...chosen.map((column) => pick(column, row, seen)), ...extra(row)];
     }
     const title = kind === "heading" ? headingText(heading, t) : heading.name;
-    return chosen.map(({ key }, at) => {
-      const value = shown ? heading.texts[key] : exact(heading.values[key]);
+    return chosen.map(({ key, type, rollup }, at) => {
+      const original = type === "date" && ["min", "max", "first", "last"].includes(rollup?.kind);
+      const raw = heading.values[key];
+      const value = shown ? heading.texts[key] : exact(original ? dateValue(raw) : raw);
       if (at !== titled) return value ?? {};
       return heading.texts[key] === undefined ? title : `${title} ${heading.texts[key]}`;
     });

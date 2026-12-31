@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "description": "글자와 선택 열의 십진 표기와 날짜 열의 밀리초를 견준다.",
+  "data": {
+    "columns": [{"key":"t","type":"text"},{"key":"s","type":"select"},{"key":"d","type":"date"}],
+    "rows": [
+      {"id":"0","t":1001,"s":1001,"d":-1.9},
+      {"id":"1","t":"1001","s":"1001","d":"1970-01-01T00:00:00.000Z"},
+      {"id":"2","t":-1.25,"s":-1.25,"d":-62167219200000},
+      {"id":"3","t":-0,"s":-0,"d":253402300799999},
+      {"id":"4","t":{"float":"1e21"},"s":{"float":"1e21"},"d":-62167219200001},
+      {"id":"5","t":true,"s":true,"d":253402300800000},
+      {"id":"6","t":false,"s":false,"d":{"float":"1e16"}}
+    ]
+  },
+  "cases": [
+    {
+      "name": "t 열에서 십진 표기와 참거짓을 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"in","values":["1001","-1.25","0","1000000000000000000000","true","false"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4","5","6"]}
+    },
+    {
+      "name": "t 열에서 같은 이름을 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"in","values":["1001"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1"]}
+    },
+    {
+      "name": "s 열에서 십진 표기와 참거짓을 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"s","op":"in","values":["1001","-1.25","0","1000000000000000000000","true","false"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4","5","6"]}
+    },
+    {
+      "name": "s 열에서 같은 이름을 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"s","op":"in","values":["1001"]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1"]}
+    },
+    {
+      "name": "수의 표기에 equals 조건을 건다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"equals","value":"1001"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1"]}
+    },
+    {
+      "name": "수의 표기에 contains 조건을 건다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"contains","value":"00"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","4"]}
+    },
+    {
+      "name": "수의 표기에 startsWith 조건을 건다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"startsWith","value":"-1"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2"]}
+    },
+    {
+      "name": "수의 표기에 endsWith 조건을 건다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"endsWith","value":"0"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["3","4"]}
+    },
+    {
+      "name": "수의 표기에 notContains 조건을 건다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"notContains","value":"00"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["2","3"]}
+    },
+    {
+      "name": "달력 없이 세계시 날짜를 읽는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"equals","value":"1969-12-31"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0"]}
+    },
+    {
+      "name": "서울에서 자정을 넘는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"between","value":"1970-01-01","to":"1970-01-01"},"sort":[],"calendar":{"offsets":[[0,540]]}},
+      "action": "query",
+      "expect": {"result":["0","1"]}
+    },
+    {
+      "name": "첫 분에 맞춘다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"onOrBefore","value":"0000-01-01"},"sort":[],"calendar":{"offsets":[[0,-60]]}},
+      "action": "query",
+      "expect": {"result":["2"]}
+    },
+    {
+      "name": "마지막 분에 맞춘다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"onOrAfter","value":"9999-12-31"},"sort":[],"calendar":{"offsets":[[0,60]]}},
+      "action": "query",
+      "expect": {"result":["3"]}
+    },
+    {
+      "name": "범위 밖의 수만 남는다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"unreadable"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["4","5","6"]}
+    },
+    {
+      "name": "읽지 못한 수 뒤에 일시를 적힌 차례로 놓는다.",
+      "input": {"search":"","filters":{},"condition":null,"sort":[{"key":"d","direction":"asc"}]},
+      "action": "query",
+      "expect": {"result":["4","5","6","2","0","1","3"]}
+    }
+  ]
+}

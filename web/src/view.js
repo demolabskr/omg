@@ -14,6 +14,7 @@ import { flatten, RemoteTree } from "./tree-source.js";
 import { accessDiffers, AccessLayer } from "./access.js";
 import { closeActionMenu } from "./action-menu.js";
 import { closeDialogs } from "./dialog.js";
+import { connectQueries, queryRequest } from "./query-request.js";
 import { QuietRefresh } from "./quiet-refresh.js";
 import { Audit } from "./audit.js";
 import { cellText, safeHref } from "./cell-kinds.js";
@@ -32,7 +33,7 @@ import { CardLayer } from "./cards.js";
 import { forgetLabels, splitFixed } from "./condition-model.js";
 import { ConditionPanel } from "./condition-panel.js";
 import { ContextMenu } from "./context-menu.js";
-import { codeOf, Core, isAccessCode, isLocked, OmgrError } from "./core.js";
+import { codeOf, Core, decimalOf, isAccessCode, isLocked, OmgrError } from "./core.js";
 import { button, h, isUsable, mark, setText, syncSelect } from "./dom.js";
 import { EditBar } from "./edit-bar.js";
 import { EditLayer } from "./edit-layer.js";
@@ -182,6 +183,7 @@ export class GridView {
     this.memory = new Memory(options.storage, () => this.#unstored());
     const { pageSize } = this.memory;
     this.#shared = options;
+    options = connectQueries(options);
     // 찾은 이름의 기억이 다른 표나 다른 사용자의 표로 넘어가지 않도록 표마다 새 함수로 감싼다.
     options = { ...options, columns: options.columns.map((column) => (column.searchOptions
       ? { ...column, searchOptions: (...args) => column.searchOptions(...args) }
@@ -207,7 +209,8 @@ export class GridView {
     }
     this.cache = options.cache ? new RowCache(options.cache, options.storage) : null;
     const branched = !options.local && options.tree && options.tree.page !== "rows";
-    this.source = options.local ? new LocalSource(options, LocalTable, mask, (error) => this.handlerFailed(error)) : branched ? new RemoteTree(options, { mask: (response) => this.#maskResponse(response) }) : new ServerSource(options, {
+    this.source = options.local ? new LocalSource(options, LocalTable, mask, (error) => this.handlerFailed(error)) : branched ? new RemoteTree(options, { mask: (response) => this.#maskResponse(response) }) : new ServerSource({ loadPage: this.#shared.loadPage, verifySelection: options.verifySelection }, {
+      prepare: (request) => queryRequest(request, this.#shared),
       mask: (response) => this.#maskResponse(response), cache: this.cache, sign: maskSign(options.columns), storable: (response) => this.#storable(response),
     });
     this.highlightAll = highlightAll;
@@ -2494,7 +2497,10 @@ export class GridView {
 
   /** 행을 그리는 쪽이 떼어 내 부르므로 `this`를 묶어 둔다. */
   format = (column, value, row) => {
-    if (!column.format) return displayText(value);
+    if (!column.format) {
+      if (Number.isFinite(value) && ["text", "select", "org", "user"].includes(column.type)) return decimalOf(value);
+      return displayText(value);
+    }
     if (typeof column.format === "object") return formatValue(column.format, value, this.options) ?? displayText(value);
     try {
       return displayText(column.format(value, row));
