@@ -27,17 +27,20 @@ pub enum MaskRule {
     Custom(Keep),
 }
 
-#[derive(Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Kind {
-    Name,
-    Phone,
-    Email,
-    Address,
-    Account,
-    Text,
-    Custom,
+string_enum! {
+    #[derive(Deserialize)]
+    enum Kind {
+        Name => "name",
+        Phone => "phone",
+        Email => "email",
+        Address => "address",
+        Account => "account",
+        Text => "text",
+        Custom => "custom",
+    }
 }
+
+check_names!(Kind => "name");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

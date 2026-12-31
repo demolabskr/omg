@@ -9,12 +9,13 @@ use crate::pictures::Picture;
 use crate::table::{Cell, Grid, Header, Row, Shape, Table, check_names};
 use crate::{csv, json, xlsx};
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum EmptyRows {
-    #[default]
-    Keep,
-    Drop,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum EmptyRows {
+        #[default]
+        Keep => "keep",
+        Drop => "drop",
+    }
 }
 
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -37,22 +38,26 @@ pub struct JsonRead {
     pub lines: Option<bool>,
 }
 
-/// 셀에 저장된 값과 표시 형식을 적용한 글자 가운데 읽을 것.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Values {
-    #[default]
-    Raw,
-    Display,
+string_enum! {
+    /// 셀에 저장된 값과 표시 형식을 적용한 글자 가운데 읽을 것.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Values {
+        #[default]
+        Raw => "raw",
+        Display => "display",
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Merged {
-    #[default]
-    First,
-    Repeat,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Merged {
+        #[default]
+        First => "first",
+        Repeat => "repeat",
+    }
 }
+
+check_names!(EmptyRows => "keep", Values => "raw", Merged => "first");
 
 /// 숨긴 행, 열과 시트는 켜야만 읽는다.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]

@@ -9,20 +9,22 @@ use serde::{Deserialize, Serialize};
 /// 열 키와 값.
 pub type Values<V> = BTreeMap<String, V>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    New,
-    Changed,
-    Deleted,
+string_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Kind {
+        New => "new",
+        Changed => "changed",
+        Deleted => "deleted",
+    }
 }
 
-/// 새 행을 둘 자리.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Place {
-    First,
-    Last,
+string_enum! {
+    /// 새 행을 둘 자리.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Place {
+        First => "first",
+        Last => "last",
+    }
 }
 
 /// 처리 상태. 여러 가지에 해당하면 사용자가 먼저 풀어야 할 것을 보인다.
@@ -56,13 +58,14 @@ pub struct Batch<V> {
     pub changes: Vec<Change<V>>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Status {
-    Saved,
-    Failed,
-    Conflict,
-    Waiting,
+string_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+    pub enum Status {
+        Saved => "saved",
+        Failed => "failed",
+        Conflict => "conflict",
+        Waiting => "waiting",
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -285,15 +288,18 @@ pub struct SavedRow<V> {
     pub before: Values<V>,
 }
 
-/// 충돌을 푸는 방법.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Choice {
-    /// 지금 값을 쓰고 내 입력을 버린다.
-    Current,
-    /// 지금 판을 기준으로 내 입력을 저장한다.
-    Mine,
+string_enum! {
+    /// 충돌을 푸는 방법.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+    pub enum Choice {
+        /// 지금 값을 쓰고 내 입력을 버린다.
+        Current => "current",
+        /// 지금 판을 기준으로 내 입력을 저장한다.
+        Mine => "mine",
+    }
 }
+
+check_names!(Kind => "new", Place => "first", Status => "saved", Choice => "current");
 
 /// 승인을 기다리는 변경.
 struct Asked<V> {

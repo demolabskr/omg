@@ -10,6 +10,9 @@
 //! 읽기는 [`inspect`] → [`read`] → [`suggest`] → [`convert`] → [`compare`] 순서다. 여러 파일을 함께
 //! 다루고 화면에서 고치려면 뒤의 두 단계 대신 [`Check`]를 쓴다. 쓰기는 [`write`]와 [`file_name`]이다.
 
+#[macro_use]
+mod string_enum;
+
 mod check;
 mod compare;
 mod convert;

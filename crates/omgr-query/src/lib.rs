@@ -2,6 +2,9 @@
 //!
 //! 규약은 `docs/data.md`의 '검색 조건' 절이다.
 
+#[macro_use]
+mod string_enum;
+
 mod calendar;
 mod condition;
 mod expr;
@@ -162,16 +165,17 @@ impl From<ValueRef<'_>> for Value {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
-#[serde(rename_all = "lowercase")]
-pub enum FieldType {
-    #[default]
-    Text,
-    Number,
-    Date,
-    Select,
-    Org,
-    User,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
+    pub enum FieldType {
+        #[default]
+        Text => "text",
+        Number => "number",
+        Date => "date",
+        Select => "select",
+        Org => "org",
+        User => "user",
+    }
 }
 
 /// 조회에 쓰는 열. 볼 수 없는 열은 목록에 넣지 않는다.
@@ -189,12 +193,15 @@ pub struct Field {
     pub parents: BTreeMap<String, String>,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
-#[serde(rename_all = "lowercase")]
-pub enum Direction {
-    Asc,
-    Desc,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
+    pub enum Direction {
+        Asc => "asc",
+        Desc => "desc",
+    }
 }
+
+check_names!(FieldType => "text", Direction => "asc");
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
 pub struct Sort {

@@ -1,9 +1,10 @@
 // 셀 표현. 옵션 검사, 셀의 글자, 셀 그리기를 맡는다.
 // td.textContent는 cellText와 같다. 글자는 .omgr-cell-text에만 두고 장식에는 글자를 넣지 않는다.
 
+import { readDate } from "./dates.js";
 import { actionButton } from "./action-menu.js";
 import { button, h } from "./dom.js";
-import { intl } from "./region.js";
+import { dateText, intl } from "./region.js";
 import { SPARK_KINDS, sparkSvg, sparkValues } from "./spark.js";
 
 export const CELL_KINDS = [
@@ -13,7 +14,6 @@ export const CELL_KINDS = [
 const TONES = ["neutral", "info", "success", "warning", "danger"];
 const DATE_STYLES = ["full", "long", "medium", "short"];
 const CURRENCY_CODE = /^[A-Z]{3}$/i;
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})($|[T ])/;
 const FILE_GROUPS = {
   image: ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp", "heic"],
   sheet: ["xls", "xlsx", "csv", "ods", "tsv"],
@@ -153,21 +153,13 @@ function isTimeZone(timeZone) {
 function formatDate({ kind, dateStyle, timeZone: own }, value, { locale, region }) {
   const timeZone = own ?? region?.timeZone;
   const raw = String(value);
-  const parts = typeof value === "string" ? ISO_DATE.exec(value) : null;
-  if (typeof value === "string" && !parts) return raw;
-  if (parts) {
-    const [, year, month, day] = parts.map(Number);
-    const civil = new Date(0);
-    civil.setUTCFullYear(year, month - 1, day);
-    // 2월 30일처럼 없는 날짜를 다른 날로 바꾸지 않는다.
-    if (civil.getUTCMonth() !== month - 1 || civil.getUTCDate() !== day) return raw;
-    // 날짜만 있는 값은 시간대와 상관없는 그 날이다.
-    if (parts[4] === "") return intl(Intl.DateTimeFormat, locale, { dateStyle, timeZone: "UTC" }).format(civil);
-  }
+  const parsed = readDate(value);
+  if (typeof value === "string" && !parsed) return raw;
+  const options = { dateStyle, ...(kind === "datetime" && !parsed?.day && { timeStyle: "short" }) };
+  if (parsed) return dateText(parsed, locale, options, timeZone);
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return raw;
-  const options = { dateStyle, ...(kind === "datetime" && { timeStyle: "short" }), ...(timeZone && { timeZone }) };
-  return intl(Intl.DateTimeFormat, locale, options).format(date);
+  return intl(Intl.DateTimeFormat, locale, { ...options, ...(timeZone && { timeZone }) }).format(date);
 }
 
 function formatMoney({ cell: { currency, display }, key }, value, row, ctx) {

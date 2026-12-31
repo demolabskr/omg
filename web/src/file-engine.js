@@ -6,14 +6,21 @@ import { FileDesk } from "./file-desk.js";
 /** 한 가지 일에 쓰는 시간(ms) */
 const PATIENCE = 30_000;
 
-/** 엔진의 오류 글자는 `코드`나 `코드:{"limit": …}`다. */
-function errorOf(text) {
+/** 엔진의 오류 글자는 `코드`나 `OPTION_INVALID:경로`, `코드:{"limit": …}`다. */
+export function errorOf(text) {
   if (typeof text !== "string") return new OmgrError("FILE_DAMAGED");
   const colon = text.indexOf(":");
   if (colon < 0) return new OmgrError(text);
-  const error = new OmgrError(text.slice(0, colon));
+  const code = text.slice(0, colon);
+  const rest = text.slice(colon + 1);
+  if (code === "OPTION_INVALID") {
+    const error = new OmgrError(code, rest);
+    error.detail = { detail: rest };
+    return error;
+  }
+  const error = new OmgrError(code);
   try {
-    error.detail = JSON.parse(text.slice(colon + 1));
+    error.detail = JSON.parse(rest);
   } catch {
     error.detail = {};
   }

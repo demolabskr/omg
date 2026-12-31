@@ -6,22 +6,25 @@ use serde::{Deserialize, Serialize};
 
 use crate::matcher::stored_date;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Unit {
-    Year,
-    Half,
-    Quarter,
-    Month,
-    Week,
-    Day,
-    /// 월요일이 1이고 일요일이 7이다.
-    Weekday,
-    /// 하루 가운데의 시. 0부터 23까지다.
-    Hour,
-    /// 시작하는 달이 든 해로 적는 회계연도.
-    Fiscal,
+string_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+    pub enum Unit {
+        Year => "year",
+        Half => "half",
+        Quarter => "quarter",
+        Month => "month",
+        Week => "week",
+        Day => "day",
+        /// 월요일이 1이고 일요일이 7이다.
+        Weekday => "weekday",
+        /// 하루 가운데의 시. 0부터 23까지다.
+        Hour => "hour",
+        /// 시작하는 달이 든 해로 적는 회계연도.
+        Fiscal => "fiscal",
+    }
 }
+
+check_names!(Unit => "year");
 
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -63,8 +66,8 @@ impl Calendar {
 
     /// 그 값이 든 묶음의 표기와 순서. 읽을 수 없으면 `None`이다.
     pub(crate) fn part(&self, text: &str, unit: Unit) -> Option<(String, i64)> {
-        let (days, hour) = self.read(text)?;
-        let (year, month, day) = civil(days);
+        let (serial, hour) = self.read(text)?;
+        let (year, month, day) = civil(serial);
         let numbered = |name: &str, size: i64| {
             let part = (month - 1) / size;
             (
@@ -78,12 +81,13 @@ impl Calendar {
             Unit::Quarter => numbered("Q", 3),
             Unit::Month => (format!("{year:04}-{month:02}"), year * 12 + month),
             Unit::Week => {
-                let start = days - (weekday(days) - i64::from(self.week_start)).rem_euclid(7);
+                let start = serial - (weekday(serial) - i64::from(self.week_start)).rem_euclid(7);
+                let start = start.max(days(0, 1, 1));
                 (written(start), start)
             }
-            Unit::Day => (written(days), days),
+            Unit::Day => (written(serial), serial),
             Unit::Weekday => {
-                let day = weekday(days);
+                let day = weekday(serial);
                 let place = (day - i64::from(self.week_start)).rem_euclid(7);
                 (day.to_string(), place)
             }
@@ -93,7 +97,7 @@ impl Calendar {
             }
             Unit::Fiscal => {
                 let start = (i64::from(self.fiscal_month), i64::from(self.fiscal_day));
-                let year = if (month, day) < start { year - 1 } else { year };
+                let year = (year - i64::from((month, day) < start)).max(0);
                 (format!("{year:04}"), year)
             }
         })
@@ -125,15 +129,9 @@ impl Calendar {
         let mut parts = date.split('-').map(|part| part.parse::<i64>().ok());
         let day = days(parts.next()??, parts.next()??, parts.next()??);
         let rest = &text[date.len()..];
-        if rest.is_empty() {
+        let Some((hour, minute, zone)) = clock(rest) else {
             return Some((day, None));
-        }
-        let time = rest.strip_prefix(['T', ' '])?;
-        let (hour, minute) = (two(time, 0)?, two(time, 3)?);
-        if hour > 23 || minute > 59 || time.as_bytes().get(2) != Some(&b':') {
-            return None;
-        }
-        let zone = zone(time.get(5..)?)?;
+        };
         let written = day * DAY + hour * 60 + minute;
         let minutes = zone
             .and_then(|zone| Some(written - zone + self.offset(written - zone)?))
@@ -144,6 +142,15 @@ impl Calendar {
             Some(minutes.rem_euclid(DAY).div_euclid(60)),
         ))
     }
+}
+
+fn clock(rest: &str) -> Option<(i64, i64, Option<i64>)> {
+    let time = rest.strip_prefix(['T', ' '])?;
+    let (hour, minute) = (two(time, 0)?, two(time, 3)?);
+    if hour > 23 || minute > 59 || time.as_bytes().get(2) != Some(&b':') {
+        return None;
+    }
+    Some((hour, minute, zone(time.get(5..)?)?))
 }
 
 fn two(text: &str, at: usize) -> Option<i64> {
@@ -337,7 +344,7 @@ mod tests {
     }
 
     #[test]
-    fn 시각을_읽지_못하면_적힌_날짜로_견주고_묶음은_비운다() {
+    fn 시각을_읽지_못하면_적힌_날짜로_견주고_시만_비운다() {
         let calendar = Calendar {
             offsets: vec![(0, 540)],
             ..Calendar::default()
@@ -370,7 +377,11 @@ mod tests {
                 Some("2026-07-01"),
                 "{time}"
             );
-            assert_eq!(calendar.part(&text, Unit::Day), None, "{time}");
+            assert_eq!(
+                part(&text, Unit::Day, &calendar).as_deref(),
+                Some("2026-07-01"),
+                "{time}"
+            );
             assert_eq!(calendar.part(&text, Unit::Hour), None, "{time}");
         }
     }
@@ -444,6 +455,40 @@ mod tests {
         for day in (-800_000..800_000).step_by(97) {
             let (year, month, of_month) = civil(day);
             assert_eq!(days(year, month, of_month), day);
+        }
+    }
+
+    #[test]
+    fn 주와_회계연도의_시작은_첫날과_첫해보다_앞서지_않는다() {
+        let calendar = Calendar {
+            fiscal_month: 4,
+            ..Calendar::default()
+        };
+        for text in ["0000-01-01", "0000-01-01T00:00Z", "0000-01-02"] {
+            assert_eq!(
+                calendar.part(text, Unit::Week),
+                Some(("0000-01-01".into(), days(0, 1, 1)))
+            );
+            assert_eq!(calendar.part(text, Unit::Fiscal), Some(("0000".into(), 0)));
+        }
+        assert_eq!(
+            calendar.part("0000-04-01", Unit::Fiscal),
+            calendar.part("0000-01-01", Unit::Fiscal)
+        );
+        for unit in [
+            Unit::Year,
+            Unit::Half,
+            Unit::Quarter,
+            Unit::Month,
+            Unit::Week,
+            Unit::Day,
+            Unit::Fiscal,
+        ] {
+            assert!(
+                calendar
+                    .part("9999-12-31", unit)
+                    .is_some_and(|(name, _)| name.starts_with("9999"))
+            );
         }
     }
 }

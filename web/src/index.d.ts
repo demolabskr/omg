@@ -69,8 +69,10 @@ export type ErrorCode =
 export class OmgrError extends Error {
   constructor(code: ErrorCode, path?: string | null, options?: ErrorOptions);
   readonly code: ErrorCode;
-  /** `OPTION_INVALID`일 때 문제의 위치. 예: `columns[1].key` */
+  /** `OPTION_INVALID`일 때 문제의 위치. 예: `columns[1].key`, 파일 엔진의 `csv.delimiter` */
   readonly path: string | null;
+  /** 파일 엔진이 보낸 정보. `OPTION_INVALID`이면 `detail`에 `path`와 같은 자리가 든다. */
+  readonly detail?: { detail?: string; limit?: string; at?: { sheet?: string; row?: number; column?: number; offset?: number } };
 }
 
 export type SortDirection = "asc" | "desc";
@@ -1298,7 +1300,7 @@ export interface LocaleDefinition {
   name?: string;
 }
 
-/** 숫자의 구분자, 통화와 시각의 시간대. 표시에만 쓴다. */
+/** 숫자의 구분자, 통화와 시간대. 시간대는 시간대가 적힌 일시의 표시와 날짜 조건, 묶기에 쓴다. */
 export interface Region {
   timeZone?: string;
   /** 숫자를 표시할 언어 태그. 생략하면 `locale` */
@@ -2248,7 +2250,7 @@ export type GridStatus =
   | "invalidKeys";
 
 export interface GridEventMap {
-  /** `path`는 틀린 옵션이나 응답, 실패한 표시 함수의 자리다. 찾지 못했으면 없거나 null이다. */
+  /** `path`는 틀린 옵션이나 응답, 실패한 표시 함수의 자리. 내보내기 창의 파일 옵션도 포함한다. 찾지 못했으면 없거나 null이다. */
   "omgr-error": CustomEvent<{ code: ErrorCode; requestId: number | string | null; path?: string | null }>;
   "omgr-statechange": CustomEvent<{
     status: GridStatus;
@@ -2340,7 +2342,7 @@ export interface HandlerMap {
   group: GroupState & { source: "user" | "api" };
   /** 식을 다시 계산했거나 옮겨 적었다. */
   calculate: CalculateDetail;
-  error: { code: ErrorCode; requestId: number | string | null; /** 틀린 옵션이나 응답, 실패한 표시 함수의 자리 */ path?: string | null; /** `PLUGIN_FAILED`일 때 */ plugin?: string };
+  error: { code: ErrorCode; requestId: number | string | null; /** 틀린 옵션이나 응답, 실패한 표시 함수의 자리. 내보내기 창의 파일 옵션도 포함한다. */ path?: string | null; /** `PLUGIN_FAILED`일 때 */ plugin?: string };
 }
 
 export type GridEvent<Name extends keyof HandlerMap> = EventBase<Name> & HandlerMap[Name];
@@ -2465,6 +2467,7 @@ export class OmgrGridElement extends HTMLElement {
   getCompare(): CompareResult | null;
   /** 앱이 막았으면 `null`로 이행한다. */
   printCompare(): Promise<{ count: number } | null>;
+  /** 파일 엔진이 실패하면 OmgrError로 거부한다. */
   exportCompare(format?: "xlsx" | "csv"): Promise<{ count: number } | null>;
   /** 표를 떼었으면 `null`이다. */
   getLive(): LiveStats | null;
@@ -2477,6 +2480,7 @@ export class OmgrGridElement extends HTMLElement {
   getKeys(): { keys: string; command: Command | CommandName }[];
   /** 행이나 셀 하나가 갱신 중임을 표시한다. */
   setLoading(key: string, loading: boolean, columnKey?: string): void;
+  /** 파일 옵션이 잘못되면 error 이벤트와 omgr-error의 path로 자리를 알린다. */
   openExport(): void;
   /** 범위와 용지를 고르는 인쇄 창을 연다. */
   openPrint(): void;
@@ -2485,7 +2489,7 @@ export class OmgrGridElement extends HTMLElement {
    * `excluded`는 인쇄 권한이 없어 뺀 행의 수다. `server`면 `printing.send`에 맡기고 `jobId`를 준다.
    */
   print(options?: PrintChoice & { scope?: ExportScope; columns?: string[]; reason?: string; server?: boolean }): Promise<{ count: number; pages?: number; excluded?: number; jobId?: string } | null>;
-  /** 파일을 주지 않으면 고르는 화면부터 연다. */
+  /** 파일을 주지 않으면 고르는 화면부터 연다. 파일을 읽다가 난 오류는 가져오기 창에 보인다. */
   openImport(files?: Iterable<File | Blob | object[]>): void;
   /** 작업 목록을 연다. */
   openJobs(): void;

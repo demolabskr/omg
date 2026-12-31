@@ -86,6 +86,18 @@ mod tests {
     }
 
     #[test]
+    fn 이름을_객체에_넣으면_조회_오류를_낸다() {
+        for test in [
+            r#"{"duplicate":null}"#,
+            r#"{"average":{"above":null}}"#,
+            r#"{"rule":{"op":{"empty":null}}}"#,
+        ] {
+            let item = request(test, "null", "[]");
+            assert_eq!(judge(&format!("[{item}]")).unwrap_err(), "QUERY_INVALID");
+        }
+    }
+
+    #[test]
     fn bad_requests_do_not_leak_values() {
         assert_eq!(judge("secret").unwrap_err(), "QUERY_INVALID");
         let request = request(r#"{"rule":{"op":"gt","value":"secret"}}"#, "null", "[]");

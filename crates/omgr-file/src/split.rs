@@ -22,14 +22,17 @@ const XLSX_ROWS: usize = 1_048_576;
 /// 정하지 않았을 때 한 묶음에 넣을 자료의 행 수.
 const DEFAULT_ROWS: usize = 100_000;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum SplitInto {
-    #[default]
-    Files,
-    /// XLSX에서만 쓴다.
-    Sheets,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+    pub enum SplitInto {
+        #[default]
+        Files => "files",
+        /// XLSX에서만 쓴다.
+        Sheets => "sheets",
+    }
 }
+
+check_names!(SplitInto => "files");
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase", default)]

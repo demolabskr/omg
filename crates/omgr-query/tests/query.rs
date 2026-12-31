@@ -910,3 +910,122 @@ fn a_cell_with_many_values_matches_any_of_them() {
     };
     assert_eq!(run(&rows, &fields, &query).unwrap(), [1]);
 }
+
+#[test]
+fn 날짜_묶음과_기간_조건이_같은_행을_고른다() {
+    use omgr_query::{GroupBy, Groups, Unit};
+
+    let fields = [field("at", FieldType::Date)];
+    let rows = table(json!([
+        ["2026-07-01T15:00:99"],
+        ["2026-07-01T15:00+09:"],
+        ["2026-07-01t15:00Z"],
+        ["2026-07-01T15:00:99Z"],
+        ["2026-07-01T00:00+23:59"],
+        ["2026-07-01T23:00Z"],
+        ["2026-07-01"],
+        [null],
+        [""]
+    ]));
+    let found: Vec<_> = (0..rows.len()).collect();
+    for offsets in [vec![], vec![(0, 540)]] {
+        let calendar = Calendar {
+            offsets,
+            fiscal_month: 7,
+            week_start: 3,
+            ..Calendar::default()
+        };
+        for (unit, start, end) in [
+            (Unit::Year, "2026-01-01", "2026-12-31"),
+            (Unit::Half, "2026-07-01", "2026-12-31"),
+            (Unit::Quarter, "2026-07-01", "2026-09-30"),
+            (Unit::Month, "2026-07-01", "2026-07-31"),
+            (Unit::Week, "2026-07-01", "2026-07-07"),
+            (Unit::Day, "2026-07-01", "2026-07-01"),
+            (Unit::Fiscal, "2026-07-01", "2027-06-30"),
+        ] {
+            let by: GroupBy = serde_json::from_value(json!({"key":"at","unit":unit})).unwrap();
+            let groups = Groups::new(&rows, &fields, &found, &[by], &calendar).unwrap();
+            for group in groups.list {
+                let rule = match group.token.as_deref() {
+                    None => json!({"op":"empty"}),
+                    Some(date) if unit == Unit::Day => json!({"op":"equals","value":date}),
+                    Some("2026-H1") => {
+                        json!({"op":"between","value":"2026-01-01","to":"2026-06-30"})
+                    }
+                    Some("2026-Q2") => {
+                        json!({"op":"between","value":"2026-04-01","to":"2026-06-30"})
+                    }
+                    Some("2026-06") => {
+                        json!({"op":"between","value":"2026-06-01","to":"2026-06-30"})
+                    }
+                    Some("2026-06-24") => {
+                        json!({"op":"between","value":"2026-06-24","to":"2026-06-30"})
+                    }
+                    Some("2025") => json!({"op":"between","value":"2025-07-01","to":"2026-06-30"}),
+                    Some(_) => json!({"op":"between","value":start,"to":end}),
+                };
+                let mut rule = rule;
+                rule["key"] = json!("at");
+                let condition = condition(rule);
+                let selected = run(
+                    &rows,
+                    &fields,
+                    &Query {
+                        search: "",
+                        filters: &BTreeMap::new(),
+                        condition: Some(&condition),
+                        sort: &[],
+                        calendar: Some(&calendar),
+                    },
+                )
+                .unwrap();
+                assert_eq!(group.members, selected, "{unit:?} {:?}", group.token);
+            }
+        }
+    }
+}
+
+#[test]
+fn 빈_묶음도_세고_낱조건의_선택_속성은_널만_허용한다() {
+    let mut group = json!({"all":[]});
+    for _ in 1..32 {
+        group = json!({"any":[group]});
+    }
+    assert!(serde_json::from_value::<Condition>(group.clone()).is_ok());
+    assert!(serde_json::from_value::<Condition>(json!({"all":[group]})).is_err());
+    for key in ["value", "to", "values", "includeChildren"] {
+        let parsed = condition(json!({"any":[],(key):null}));
+        assert_eq!(serde_json::to_value(parsed).unwrap(), json!({"any":[]}));
+    }
+    for flag in [false, true] {
+        assert!(
+            serde_json::from_value::<Condition>(json!({"all":[],"includeChildren":flag})).is_err()
+        );
+    }
+}
+
+#[test]
+fn 서식과_구간은_값이_딸린_때만_객체로_읽는다() {
+    assert!(serde_json::from_value::<Sort>(json!({"key":"at","direction":{"asc":null}})).is_err());
+    use omgr_query::{FormatTest, Steps};
+    for name in ["duplicate", "unique", "scale", "bar", "steps"] {
+        assert!(serde_json::from_value::<FormatTest>(json!(name)).is_ok());
+        assert!(serde_json::from_value::<FormatTest>(json!({(name):null})).is_err());
+        assert!(serde_json::from_value::<FormatTest>(json!({(name):[]})).is_err());
+    }
+    for test in [
+        json!({"top":3}),
+        json!({"average":"above"}),
+        json!({"rule":{"op":"empty"}}),
+    ] {
+        assert!(serde_json::from_value::<FormatTest>(test).is_ok());
+    }
+    for test in [
+        json!({"average":{"above":null}}),
+        json!({"rule":{"op":{"empty":null}}}),
+    ] {
+        assert!(serde_json::from_value::<FormatTest>(test).is_err());
+    }
+    assert!(serde_json::from_value::<Steps>(json!({"every":{"size":10}})).is_ok());
+}

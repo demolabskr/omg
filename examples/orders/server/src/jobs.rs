@@ -33,27 +33,29 @@ const EXPORT_SPLIT: usize = 5_000;
 const IMPORT_ROWS: usize = 1_000;
 const REFUSED_ROWS: usize = 3;
 
-/// 흉내 낼 작업의 끝.
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Script {
-    /// 파일 세 개를 ZIP으로 묶는다.
-    Export,
-    /// 1,000행 가운데 3행을 뺀다.
-    Import,
-    /// 처음에는 실패하고 다시 하면 된다.
-    Fail,
-    /// 만든 파일을 바로 만료시킨다.
-    Expire,
+string_enum! {
+    /// 흉내 낼 작업의 끝.
+    #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+    pub enum Script {
+        /// 파일 세 개를 ZIP으로 묶는다.
+        Export => "export",
+        /// 1,000행 가운데 3행을 뺀다.
+        Import => "import",
+        /// 처음에는 실패하고 다시 하면 된다.
+        Fail => "fail",
+        /// 만든 파일을 바로 만료시킨다.
+        Expire => "expire",
+    }
 }
 
-#[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum Action {
-    Prioritize,
-    Cancel,
-    Retry,
-    Regenerate,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
+    pub enum Action {
+        Prioritize => "prioritize",
+        Cancel => "cancel",
+        Retry => "retry",
+        Regenerate => "regenerate",
+    }
 }
 
 struct Simulated {
@@ -267,13 +269,16 @@ fn view(inner: &Inner, user: User, access: &Access, job_id: &str) -> Option<Valu
     }
 }
 
-#[derive(Default, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum Whose {
-    #[default]
-    Mine,
-    All,
+string_enum! {
+    #[derive(Default, Deserialize)]
+    enum Whose {
+        #[default]
+        Mine => "mine",
+        All => "all",
+    }
 }
+
+check_names!(Script => "export", Action => "prioritize", Whose => "mine");
 
 /// `states`와 `kinds`는 쉼표로 잇는다.
 #[derive(Deserialize)]

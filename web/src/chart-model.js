@@ -1,11 +1,13 @@
 // 집계한 결과를 그릴 자료로 바꾸고, 고른 항목을 표의 조건으로 바꾼다. DOM과 차트 엔진은 모른다.
 
+import { periodOf } from "./dates.js";
 import { byText, groupText, wireBy } from "./group-text.js";
 import { adds, isRound, MAX_ROWS, MAX_SERIES, mayStack } from "./options-chart.js";
 import { cellText, valueText } from "./pivot-model.js";
 
 /** 묶음을 다른 묶음과 가르는 이름. 표에서 온 값이므로 화면에는 그대로 보이지 않는다. */
 export const OTHERS = "\u0000others";
+export { periodOf };
 
 export const itemKey = ({ x, series = null }) => JSON.stringify([x, series]);
 export const readKey = (key) => {
@@ -152,26 +154,6 @@ export function autoTitle({ x, series, values }, view) {
 }
 
 // ── 고른 항목 → 조건 ────────────────────────────────────────────
-
-const iso = (date) => date.toISOString().slice(0, 10);
-const day = (year, month, date) => new Date(Date.UTC(year, month - 1, date));
-const PARTS = { half: 6, quarter: 3, month: 1 };
-
-/** 날짜 묶음의 처음과 마지막 날. 요일과 시는 한 기간이 아니므로 null이다. */
-export function periodOf(unit, token, { fiscalMonth = 1, fiscalDay = 1 } = {}) {
-  const [year, rest, date] = token.split("-");
-  const first = Number(year);
-  if (unit === "year") return [iso(day(first, 1, 1)), iso(day(first, 12, 31))];
-  if (unit === "fiscal") return [iso(day(first, fiscalMonth, fiscalDay)), iso(day(first + 1, fiscalMonth, fiscalDay - 1))];
-  if (Object.hasOwn(PARTS, unit)) {
-    const size = PARTS[unit];
-    const from = (Number(rest.replace(/^\D/, "")) - 1) * size + 1;
-    return [iso(day(first, from, 1)), iso(day(first, from + size, 0))];
-  }
-  if (unit === "day") return [token, token];
-  if (unit === "week") return [token, iso(day(first, Number(rest), Number(date) + 6))];
-  return null;
-}
 
 /** 묶음 하나와 같은 뜻의 조건들. 조건으로 적을 수 없으면 null이다. */
 function rulesOf(by, token, column, calendar) {

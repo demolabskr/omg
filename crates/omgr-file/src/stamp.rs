@@ -41,14 +41,17 @@ pub(crate) enum Unread {
     Ambiguous(Vec<Stamp>),
 }
 
-/// `03/04/2027`처럼 순서를 알 수 없는 날짜의 해석.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum DateOrder {
-    Ymd,
-    Mdy,
-    Dmy,
+string_enum! {
+    /// `03/04/2027`처럼 순서를 알 수 없는 날짜의 해석.
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum DateOrder {
+        Ymd => "ymd",
+        Mdy => "mdy",
+        Dmy => "dmy",
+    }
 }
+
+check_names!(DateOrder => "ymd");
 
 impl Stamp {
     pub(crate) fn date(year: i32, month: u32, day: u32) -> Option<Self> {
@@ -516,13 +519,13 @@ fn parse_time(text: &str) -> Option<(i64, Option<i16>)> {
         Some(b'Z' | b'z') if text.len() == 1 => Some(0),
         Some(sign @ (b'+' | b'-')) => {
             let (hours, rest) = two(&text[1..], true)?;
-            let rest = rest.strip_prefix(':').unwrap_or(rest);
-            let (minutes, rest) = if rest.is_empty() {
-                (0, "")
-            } else {
-                two(rest, true)?
+            let minutes = match rest {
+                "" => 0,
+                _ if rest.len() == 2 => two(rest, true)?.0,
+                _ if rest.len() == 3 => two(rest.strip_prefix(':')?, true)?.0,
+                _ => return None,
             };
-            if !rest.is_empty() || hours > 14 || minutes > 59 {
+            if hours > 23 || minutes > 59 {
                 return None;
             }
             let zone = i16::try_from(hours * 60 + minutes).ok()?;
@@ -682,6 +685,30 @@ mod tests {
         assert!(Stamp::from_serial(1e300, true).is_none());
         let stamp = Stamp::parse("2027-01-01T12:00:00", None).unwrap();
         assert_eq!(stamp.to_serial(), Some(46_388.5));
+    }
+
+    #[test]
+    fn 시차의_시와_분을_두_자리로_읽고_날짜를_옮긴다() {
+        for tail in ["+09:", "+9", "+09:0", "+24:00", "+00:60", "-2400"] {
+            assert!(Stamp::parse(&format!("2027-01-01T00:00{tail}"), None).is_err());
+        }
+        for (tail, minutes) in [
+            ("Z", 0),
+            ("z", 0),
+            ("+15", 900),
+            ("-2359", -1439),
+            ("+23:59", 1439),
+        ] {
+            let stamp = Stamp::parse(&format!("2027-01-01T00:00{tail}"), None).unwrap();
+            assert_eq!(stamp.zone(), Some(minutes));
+            assert_eq!(Stamp::parse(&stamp.to_string(), None).unwrap(), stamp);
+        }
+        let stamp = Stamp::parse("2027-01-01T00:00+23:59", None).unwrap();
+        assert_eq!(stamp.to_string(), "2027-01-01T00:00:00+23:59");
+        assert_eq!(
+            stamp.to_zone(-1439).unwrap().to_string(),
+            "2026-12-30T00:02:00-23:59"
+        );
     }
 
     #[test]

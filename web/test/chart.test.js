@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canNarrow, chartData, chartPlan, fixSteps, focusOf, itemKey, OTHERS, periodOf, picksOf, Slots, stepAt, stepsOf } from "../src/chart-model.js";
 import { chartOption, inkOn } from "../src/chart-option.js";
+import { groupText } from "../src/group-text.js";
 import { chartMessages } from "../src/messages-charts.js";
 import { createTranslator, MESSAGES } from "../src/messages.js";
 import { fillChart, readChart, readChartOptions, saveChart } from "../src/options-chart.js";
@@ -152,4 +153,53 @@ test("아주 큰 값도 구간을 나누기를 끝내고 다른 값을 다른 �
   assert.ok(stepsOf([-9e15, 9e15]).length > 1);
   // 작은 수의 경계는 짧게 적는다.
   assert.deepEqual(stepsOf([0.1, 0.5]).map(({ from }) => from), [0.1, 0.2, 0.3, 0.4]);
+});
+
+test("달력 양 끝과 두 자리 해의 묶음을 누르면 그 기간을 고른다", () => {
+  for (const [year, next] of [["0000", "0001"], ["0099", "0100"], ["9999", null]]) {
+    const last = year + "-12-31";
+    assert.deepEqual(periodOf("year", year), [year + "-01-01", last]);
+    assert.deepEqual(periodOf("half", year + "-H2"), [year + "-07-01", last]);
+    assert.deepEqual(periodOf("quarter", year + "-Q4"), [year + "-10-01", last]);
+    assert.deepEqual(periodOf("month", year + "-12"), [year + "-12-01", last]);
+    assert.deepEqual(periodOf("day", last), [last, last]);
+    assert.deepEqual(periodOf("week", year + "-12-28"), [year + "-12-28", next ? next + "-01-03" : last]);
+    assert.deepEqual(periodOf("fiscal", year, { fiscalMonth: 3, fiscalDay: 15 }), [
+      year === "0000" ? "0000-01-01" : year + "-03-15", next ? next + "-03-14" : last,
+    ]);
+  }
+});
+
+test("첫 주의 이름과 조건은 다음 주 직전까지만 가리킨다", () => {
+  const token = "0000-01-01";
+  const by = { key: "day", unit: "week" };
+  for (const [weekStart, end] of [[1, "02"], [7, "01"], [6, "07"]]) {
+    const calendar = { weekStart };
+    assert.deepEqual(periodOf("week", token, calendar), [token, "0000-01-" + end]);
+    const name = groupText(by, token, { ...view, options: { locale: "en", group: { calendar } } });
+    assert.match(name, /0000/);
+    assert.match(name, new RegExp("\\b" + Number(end) + "\\b"));
+  }
+  assert.match(groupText({ ...by, unit: "year" }, "0099", view), /^99/);
+  assert.doesNotMatch(groupText(by, "9999-12-27", view), /10000/);
+});
+
+test("0000년과 0001년에 걸친 주는 첫날의 연도만 0000으로 적는다", () => {
+  const by = { key: "day", unit: "week" };
+  for (const locale of ["ko", "en"]) {
+    const ordinary = groupText(by, "2025-12-29", { ...view, options: { locale } });
+    for (const [weekStart, first, last] of [[7, 31, 6], [6, 30, 5], [2, 26, 1]]) {
+      const name = groupText(by, `0000-12-${first}`, { ...view, options: { locale }, calendar: { weekStart } });
+      const expected = locale === "ko"
+        ? ordinary.replace("2025년 12월 29일", `0000년 12월 ${first}일`).replace("2026년 1월 4일", `1년 1월 ${last}일`)
+        : ordinary.replace("December 29, 2025", `December ${first}, 0000`).replace("January 4, 2026", `January ${last}, 1`);
+      assert.equal(name, expected);
+    }
+  }
+});
+
+test("불기 묶음은 0000년의 연도를 불기로 적는다", () => {
+  const thai = { ...view, options: { locale: "th" } };
+  assert.match(groupText({ key: "at", unit: "day" }, "0000-03-01", thai), /543/);
+  assert.match(groupText({ key: "at", unit: "week" }, "0000-03-01", thai), /543/);
 });

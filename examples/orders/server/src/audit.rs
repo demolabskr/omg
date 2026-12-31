@@ -25,62 +25,50 @@ const KEEP: usize = 500;
 const NAME_LIMIT: usize = 100;
 pub const REASON_LIMIT: usize = 200;
 
-#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
-pub enum Action {
-    #[serde(rename = "query")]
-    Query,
-    #[serde(rename = "reveal")]
-    Reveal,
-    #[serde(rename = "conceal")]
-    Conceal,
-    #[serde(rename = "detail")]
-    Detail,
-    #[serde(rename = "copy")]
-    Copy,
-    #[serde(rename = "export")]
-    Export,
-    #[serde(rename = "print")]
-    Print,
-    #[serde(rename = "import")]
-    Import,
-    #[serde(rename = "edit.save")]
-    EditSave,
-    #[serde(rename = "edit.discard")]
-    EditDiscard,
-    #[serde(rename = "view.save")]
-    ViewSave,
-    #[serde(rename = "view.remove")]
-    ViewRemove,
-    #[serde(rename = "view.apply")]
-    ViewApply,
-    #[serde(rename = "job.cancel")]
-    JobCancel,
-    #[serde(rename = "job.retry")]
-    JobRetry,
-    #[serde(rename = "job.regenerate")]
-    JobRegenerate,
-    #[serde(rename = "command")]
-    Command,
-    #[serde(rename = "access")]
-    Access,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+    pub enum Action {
+        Query => "query",
+        Reveal => "reveal",
+        Conceal => "conceal",
+        Detail => "detail",
+        Copy => "copy",
+        Export => "export",
+        Print => "print",
+        Import => "import",
+        EditSave => "edit.save",
+        EditDiscard => "edit.discard",
+        ViewSave => "view.save",
+        ViewRemove => "view.remove",
+        ViewApply => "view.apply",
+        JobCancel => "job.cancel",
+        JobRetry => "job.retry",
+        JobRegenerate => "job.regenerate",
+        Command => "command",
+        Access => "access",
+    }
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Outcome {
-    Started,
-    Done,
-    Partial,
-    Denied,
-    Failed,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, Serialize)]
+    pub enum Outcome {
+        Started => "started",
+        Done => "done",
+        Partial => "partial",
+        Denied => "denied",
+        Failed => "failed",
+    }
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize)]
-#[serde(rename_all = "lowercase")]
-enum Source {
-    User,
-    Api,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, Serialize)]
+    enum Source {
+        User => "user",
+        Api => "api",
+    }
 }
+
+check_names!(Action => "query", Outcome => "started", Source => "user");
 
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]

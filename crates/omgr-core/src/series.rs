@@ -7,16 +7,19 @@ use serde::{Deserialize, Serialize};
 
 const MONTHS: i64 = 12;
 
-/// 열의 자료형. 글자 열의 `2027-01-01`은 날짜로 보지 않는다.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Kind {
-    Number,
-    Date,
-    Text,
-    /// 고르는 값처럼 이어서 셀 수 없는 것
-    Other,
+string_enum! {
+    /// 열의 자료형. 글자 열의 `2027-01-01`은 날짜로 보지 않는다.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+    pub enum Kind {
+        Number => "number",
+        Date => "date",
+        Text => "text",
+        /// 고르는 값처럼 이어서 셀 수 없는 것
+        Other => "other",
+    }
 }
+
+check_names!(Kind => "number");
 
 /// 고른 값. 이어 갈 수 없는 값은 `null`로 받는다.
 #[derive(Debug, Clone, PartialEq, Deserialize)]

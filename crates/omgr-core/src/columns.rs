@@ -59,12 +59,15 @@ pub struct ColumnSpec {
     pub pin: Option<Pin>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Side {
-    Left,
-    Right,
+string_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Side {
+        Left => "left",
+        Right => "right",
+    }
 }
+
+check_names!(Side => "left");
 
 /// 처음 설정한 고정.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

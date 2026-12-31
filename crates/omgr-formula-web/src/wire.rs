@@ -9,17 +9,20 @@ use serde_json::{Value as Json, json};
 /// JavaScript의 숫자가 하나씩 정확히 담는 정수의 끝
 const SAFE: u64 = 9_007_199_254_740_991;
 
-#[derive(Clone, Copy, Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub(crate) enum RoundingName {
-    #[default]
-    HalfUp,
-    HalfEven,
-    Up,
-    Down,
-    Ceiling,
-    Floor,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Default, Deserialize)]
+    pub(crate) enum RoundingName {
+        #[default]
+        HalfUp => "halfUp",
+        HalfEven => "halfEven",
+        Up => "up",
+        Down => "down",
+        Ceiling => "ceiling",
+        Floor => "floor",
+    }
 }
+
+check_names!(RoundingName => "halfUp");
 
 impl From<RoundingName> for Rounding {
     fn from(name: RoundingName) -> Self {
@@ -223,12 +226,44 @@ pub(crate) fn read_targets(wires: Option<Vec<TargetWire>>) -> Option<Vec<StoredT
 }
 
 #[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(try_from = "PlaceWireInput")]
 pub(crate) enum PlaceWire {
     First,
     Last,
     Before(String),
     After(String),
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum PlaceWireInput {
+    Name(String),
+    Data(PlaceWireData),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+enum PlaceWireData {
+    Before(String),
+    After(String),
+}
+
+impl TryFrom<PlaceWireInput> for PlaceWire {
+    type Error = &'static str;
+
+    fn try_from(input: PlaceWireInput) -> Result<Self, Self::Error> {
+        match input {
+            PlaceWireInput::Name(name) => match name.as_str() {
+                "first" => Ok(Self::First),
+                "last" => Ok(Self::Last),
+                _ => Err("알 수 없는 이름입니다"),
+            },
+            PlaceWireInput::Data(data) => Ok(match data {
+                PlaceWireData::Before(key) => Self::Before(key),
+                PlaceWireData::After(key) => Self::After(key),
+            }),
+        }
+    }
 }
 
 /// 셀에 넣을 것. `text`가 있으면 수식이고 `row`가 참이면 새 행이다.
@@ -332,4 +367,24 @@ pub(crate) fn write_problem(text: &str, error: &ParseError) -> Json {
     problem["kind"] = json!(kind);
     problem["detail"] = more;
     problem
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn 위치에_행_키를_줄_때만_객체를_읽는다() {
+        for text in [
+            r#""first""#,
+            r#""last""#,
+            r#"{"before":"a"}"#,
+            r#"{"after":"b"}"#,
+        ] {
+            assert!(serde_json::from_str::<PlaceWire>(text).is_ok());
+        }
+        for text in [r#"{"first":null}"#, r#"{"last":[]}"#] {
+            assert!(serde_json::from_str::<PlaceWire>(text).is_err());
+        }
+    }
 }

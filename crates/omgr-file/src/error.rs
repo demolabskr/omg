@@ -4,31 +4,25 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
-/// 파일을 읽거나 쓰지 못한 까닭.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
-pub enum ErrorCode {
-    #[serde(rename = "FILE_TYPE_UNSUPPORTED")]
-    TypeUnsupported,
-    #[serde(rename = "FILE_TYPE_MISMATCH")]
-    TypeMismatch,
-    #[serde(rename = "FILE_ENCRYPTED")]
-    Encrypted,
-    #[serde(rename = "FILE_DAMAGED")]
-    Damaged,
-    #[serde(rename = "FILE_TOO_LARGE")]
-    TooLarge,
-    #[serde(rename = "FILE_ENCODING_INVALID")]
-    EncodingInvalid,
-    #[serde(rename = "FILE_JSON_INVALID")]
-    JsonInvalid,
-    #[serde(rename = "FILE_EMPTY")]
-    Empty,
-    #[serde(rename = "FILE_QUOTE_NEEDED")]
-    QuoteNeeded,
-    /// 옵션이 잘못됐다. `detail`에 옵션의 위치를 적는다. omgr의 옵션 오류와 코드가 같다.
-    #[serde(rename = "OPTION_INVALID")]
-    Option,
+string_enum! {
+    /// 파일을 읽거나 쓰지 못한 까닭.
+    #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum ErrorCode {
+        TypeUnsupported => "FILE_TYPE_UNSUPPORTED",
+        TypeMismatch => "FILE_TYPE_MISMATCH",
+        Encrypted => "FILE_ENCRYPTED",
+        Damaged => "FILE_DAMAGED",
+        TooLarge => "FILE_TOO_LARGE",
+        EncodingInvalid => "FILE_ENCODING_INVALID",
+        JsonInvalid => "FILE_JSON_INVALID",
+        Empty => "FILE_EMPTY",
+        QuoteNeeded => "FILE_QUOTE_NEEDED",
+        /// 옵션이 잘못됐다. `detail`에 옵션의 위치를 적는다. omgr의 옵션 오류와 코드가 같다.
+        Option => "OPTION_INVALID",
+    }
 }
+
+check_names!(ErrorCode => "FILE_TYPE_UNSUPPORTED");
 
 impl ErrorCode {
     pub fn as_str(self) -> &'static str {
@@ -47,7 +41,8 @@ impl ErrorCode {
     }
 }
 
-/// 파일 안의 위치. 아는 것만 채운다. 행과 열은 1부터, `offset`은 원본 바이트를 0부터 센다.
+/// 파일 안의 위치. 아는 것만 채운다. 행과 열은 1부터, `offset`은 바이트를 0부터 센다.
+/// 인코딩 오류는 원본에서, JSON 구문과 글자 한도 오류는 표지를 뺀 뒤 파서에 넘긴 UTF-8 글에서 센다.
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Position {

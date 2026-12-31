@@ -75,27 +75,30 @@ impl Area {
     }
 }
 
-/// 현재 셀을 옮기는 방법.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Move {
-    Up,
-    Down,
-    Left,
-    Right,
-    Next,
-    Previous,
-    RowStart,
-    RowEnd,
-    First,
-    Last,
-    PageUp,
-    PageDown,
-    EdgeUp,
-    EdgeDown,
-    EdgeLeft,
-    EdgeRight,
+string_enum! {
+    /// 현재 셀을 옮기는 방법.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Move {
+        Up => "up",
+        Down => "down",
+        Left => "left",
+        Right => "right",
+        Next => "next",
+        Previous => "previous",
+        RowStart => "rowStart",
+        RowEnd => "rowEnd",
+        First => "first",
+        Last => "last",
+        PageUp => "pageUp",
+        PageDown => "pageDown",
+        EdgeUp => "edgeUp",
+        EdgeDown => "edgeDown",
+        EdgeLeft => "edgeLeft",
+        EdgeRight => "edgeRight",
+    }
 }
+
+check_names!(Move => "up");
 
 /// 복사할 행과 열. `selected[i][j]`는 `rows[i]`행 `columns[j]`열을 골랐는지다.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]

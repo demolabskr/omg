@@ -1,5 +1,6 @@
 // 묶음의 이름과 집계한 값의 글자. 묶은 표와 피벗이 함께 쓴다. DOM은 모른다.
 
+import { periodOf, utcDay, yearZero } from "./dates.js";
 import { cellText } from "./cell-kinds.js";
 import { intl, offsetsOf } from "./region.js";
 import { totalText } from "./totals.js";
@@ -23,25 +24,37 @@ export function pathOf(key) {
 const COUNTS = ["count", "rows", "distinct", "duplicates"];
 const SPREAD = ["avg", "median", "stdev", "variance", "stdevAll", "varianceAll"];
 
-const utc = (year, month, day) => new Date(Date.UTC(year, month - 1, day));
-const dated = (locale, options, date) => intl(Intl.DateTimeFormat, locale, { ...options, timeZone: "UTC" }).format(date);
+function dated(locale, options, date) {
+  const format = intl(Intl.DateTimeFormat, locale, { ...options, timeZone: "UTC" });
+  return date.getUTCFullYear() === 0 ? yearZero(format, format.formatToParts(date)) : format.format(date);
+}
+
 const numberOf = (view, value) => intl(Intl.NumberFormat, view.options.region?.number ?? view.options.locale, { maximumFractionDigits: 10 }).format(value);
 
-function unitText(unit, token, { t, options: { locale } }) {
+function unitText(unit, token, { t, options: { locale, group }, calendar = group?.calendar }) {
   const [year, rest, day] = token.split("-");
   switch (unit) {
-    case "year": return dated(locale, { year: "numeric" }, utc(Number(year), 1, 1));
+    case "year": return dated(locale, { year: "numeric" }, utcDay(Number(year), 1, 1));
     case "half": return t(rest === "H1" ? "groupHalf1" : "groupHalf2", { year });
     case "quarter": return t("groupQuarter", { year, quarter: rest.slice(1) });
-    case "month": return dated(locale, { year: "numeric", month: "long" }, utc(Number(year), Number(rest), 1));
+    case "month": return dated(locale, { year: "numeric", month: "long" }, utcDay(Number(year), Number(rest), 1));
     case "week": {
-      const from = utc(Number(year), Number(rest), Number(day));
-      const to = new Date(from.getTime() + 6 * 86_400_000);
-      return intl(Intl.DateTimeFormat, locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }).formatRange(from, to);
+      const [from, to] = periodOf("week", token, calendar).map((day) => utcDay(...day.split("-").map(Number)));
+      const format = intl(Intl.DateTimeFormat, locale, { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+      if (from.getUTCFullYear() !== 0 || format.resolvedOptions().calendar !== "gregory") return format.formatRange(from, to);
+      if (to.getUTCFullYear() === 1) {
+        // 그레고리력은 400년마다 반복된다. 기원 표기가 없는 같은 주에서 연도만 돌린다.
+        const parts = format.formatRangeToParts(utcDay(400, 12, from.getUTCDate()), utcDay(401, 1, to.getUTCDate()));
+        return parts.map(({ type, source, value }) => {
+          if (type !== "year") return value;
+          return source === "startRange" ? "0000" : format.formatToParts(to).find((part) => part.type === "year").value;
+        }).join("");
+      }
+      return yearZero(format, format.formatRangeToParts(from, to));
     }
-    case "day": return dated(locale, { year: "numeric", month: "long", day: "numeric" }, utc(Number(year), Number(rest), Number(day)));
+    case "day": return dated(locale, { year: "numeric", month: "long", day: "numeric" }, utcDay(Number(year), Number(rest), Number(day)));
     // 2024-01-01은 월요일이다.
-    case "weekday": return dated(locale, { weekday: "long" }, utc(2024, 1, Number(token)));
+    case "weekday": return dated(locale, { weekday: "long" }, utcDay(2024, 1, Number(token)));
     case "hour": return t("groupHour", { hour: Number(token) });
     default: return t("groupFiscal", { year });
   }

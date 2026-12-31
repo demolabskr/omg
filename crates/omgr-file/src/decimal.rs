@@ -5,18 +5,21 @@ use serde::{Deserialize, Serialize};
 /// 지수를 풀어 쓴 십진수의 최대 자릿수. `1e999999999` 같은 짧은 글자가 큰 메모리를 쓰지 못하게 한다.
 const MAX_DIGITS: i64 = 400;
 
-/// 자릿수를 줄이는 방법.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Round {
-    /// 반올림. 절반은 0에서 먼 쪽으로 간다.
-    #[default]
-    Half,
-    /// 올림. 0에서 먼 쪽으로 간다.
-    Up,
-    /// 내림. 0에 가까운 쪽으로 간다.
-    Down,
+string_enum! {
+    /// 자릿수를 줄이는 방법.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Round {
+        /// 반올림. 절반은 0에서 먼 쪽으로 간다.
+        #[default]
+        Half => "half",
+        /// 올림. 0에서 먼 쪽으로 간다.
+        Up => "up",
+        /// 내림. 0에 가까운 쪽으로 간다.
+        Down => "down",
+    }
 }
+
+check_names!(Round => "half");
 
 /// `digits × 10^-scale`. `scale`은 0 이상이고 `digits`는 `scale`보다 길다.
 #[derive(Clone, Debug, PartialEq, Eq)]

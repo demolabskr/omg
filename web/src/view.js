@@ -1953,7 +1953,7 @@ export class GridView {
 
     const errors = [];
     if (!quiet && next.error && next.error !== before?.error) errors.push([given ?? next.error, path]);
-    if (next.export.error && next.export.error !== before?.export.error) errors.push([given ?? next.export.error, null]);
+    if (next.export.error && next.export.error !== before?.export.error) errors.push([given ?? next.export.error, path]);
     const changed =
       before?.status !== next.status ||
       before.query.page !== next.query.page ||

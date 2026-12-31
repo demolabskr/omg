@@ -139,6 +139,13 @@ export class OmgrPivotElement extends (globalThis.HTMLElement ?? class {}) {
 
   // ── 상태 ─────────────────────────────────────────────────────
 
+  get #groupView() {
+    return {
+      t: this.t, options: this.#options, calendar: this.#settings.calendar,
+      columnsByKey: this.columnsByKey, cellContext: this.cellContext, calculated: this.calculated,
+    };
+  }
+
   get options() {
     return this.#options;
   }
@@ -287,7 +294,7 @@ export class OmgrPivotElement extends (globalThis.HTMLElement ?? class {}) {
     this.#state = readPivot(state, settings.base.columns, "state");
     this.#sync();
     this.#source = settings.local ? new LocalPivot(settings.base, await kit.load(), (error) => this.#failed(error)) : null;
-    const label = this.t("pivotDetailTitle", { spot: spotText(this.#state, spot, this) });
+    const label = this.t("pivotDetailTitle", { spot: spotText(this.#state, spot, this.#groupView) });
     const made = await detailOptions({ settings, source: this.#source, label }, { ...this.#request().request, spot });
     return kit.createGrid(container, made);
   }
@@ -560,7 +567,7 @@ export class OmgrPivotElement extends (globalThis.HTMLElement ?? class {}) {
       this.#tellMessage(this.t("pivotNone"));
       return;
     }
-    const view = gridOf(this.#state, this.#result, this.#shown, this);
+    const view = gridOf(this.#state, this.#result, this.#shown, this.#groupView);
     this.#view = view;
     this.message.hidden = true;
     this.place.hidden = false;
@@ -690,8 +697,9 @@ export class OmgrPivotElement extends (globalThis.HTMLElement ?? class {}) {
     }
     const { open, href } = this.#settings.detail;
     const place = { row: spot.row, column: spot.column };
-    const info = { ...spotInfo(this.#state, spot, this), spot: place, state: this.getState() };
-    const title = this.t("pivotDetailTitle", { spot: spotText(this.#state, spot, this) });
+    const view = this.#groupView;
+    const info = { ...spotInfo(this.#state, spot, view), spot: place, state: this.getState() };
+    const title = this.t("pivotDetailTitle", { spot: spotText(this.#state, spot, view) });
     this.#emit("detail", { source: "user", ...info });
     if (open === "event") return;
     if (open === "page") {

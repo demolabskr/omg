@@ -437,7 +437,7 @@ export class ExportPanel {
       }
       // 상태를 한 번 묻지 못했다고 만들던 파일이 실패한 것은 아니다.
       if (name === "getExportStatus" && !this.#local && this.#askLater(error)) return;
-      failure = { requestId: error?.requestId, code: codeOf(error) };
+      failure = { requestId: error?.requestId, code: codeOf(error), path: error instanceof OmgrError ? error.path : null };
       // 파일의 옵션을 고쳐야 하는 실패는 고르는 화면으로 돌려보내고 까닭을 그대로 알린다.
       const fixable = OPTION_ERRORS.includes(failure.code);
       if (fixable) this.#hint = failure.code;

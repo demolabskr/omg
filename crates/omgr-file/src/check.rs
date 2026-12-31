@@ -77,33 +77,37 @@ pub struct Marked {
     pub errors: Vec<RowError>,
 }
 
-/// 화면이 고른 행.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Filter {
-    #[default]
-    All,
-    Error,
-    New,
-    Changed,
-    Same,
-    Missing,
-    /// 사용자가 뺀 행. 다른 조건에는 나오지 않고 `all`에는 나온다. 이미 반영한 행도 `all`에만 나온다.
-    Excluded,
+string_enum! {
+    /// 화면이 고른 행.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Filter {
+        #[default]
+        All => "all",
+        Error => "error",
+        New => "new",
+        Changed => "changed",
+        Same => "same",
+        Missing => "missing",
+        /// 사용자가 뺀 행. 다른 조건에는 나오지 않고 `all`에는 나온다. 이미 반영한 행도 `all`에만 나온다.
+        Excluded => "excluded",
+    }
 }
 
-/// 반영할 행의 범위.
-#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Only {
-    /// 새 행과 바뀐 행. `replace`에서는 그대로인 행도 넣는다.
-    #[default]
-    Valid,
-    /// `Valid` 가운데 오류가 하나도 없는 파일의 행. 뺀 행의 오류는 세지 않는다.
-    Clean,
-    /// 빼거나 반영하지 않은 모든 행. 서버가 검사할 때 쓴다. 오류가 있는 셀의 값은 빠진다.
-    All,
+string_enum! {
+    /// 반영할 행의 범위.
+    #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+    pub enum Only {
+        /// 새 행과 바뀐 행. `replace`에서는 그대로인 행도 넣는다.
+        #[default]
+        Valid => "valid",
+        /// `Valid` 가운데 오류가 하나도 없는 파일의 행. 뺀 행의 오류는 세지 않는다.
+        Clean => "clean",
+        /// 빼거나 반영하지 않은 모든 행. 서버가 검사할 때 쓴다. 오류가 있는 셀의 값은 빠진다.
+        All => "all",
+    }
 }
+
+check_names!(Filter => "all", Only => "valid");
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct Totals {

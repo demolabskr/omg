@@ -33,7 +33,7 @@ const columns = `[
   { key: "quantity", title: "수량", type: "number" },
   { key: "day", title: "주문일", type: "date" },
 ]`;
-const table = (extra = "") => `{ rows: ${rows}, rowKey: "code", columns: ${columns}, label: "주문", pageSize: 10, audit: (entry) => { audits.push(entry); }, exporting: true, importing: true, ${extra} }`;
+const table = (extra = "", exporting = "true") => `{ rows: ${rows}, rowKey: "code", columns: ${columns}, label: "주문", pageSize: 10, audit: (entry) => { audits.push(entry); }, exporting: ${exporting}, importing: true, ${extra} }`;
 
 const dialog = (page) => page.locator(".omgr-import-dialog");
 const primary = (page) => dialog(page).locator(".omgr-primary");
@@ -549,3 +549,15 @@ test("가져오는 도중에 언어를 바꿔도 하던 일을 새 언어로 이
   await expect.poll(() => call(page, () => window.imports.length)).toBe(1);
   await expect(grid.row("0011")).toContainText("풀");
 });
+
+for (const [place, direct] of [["화면", 1000], ["작업 스레드", 0]]) {
+  test(`${place}에서 CSV를 만들 때 잘못된 구분자의 자리를 알린다`, async ({ page, server }) => {
+    await make(page, server, table("", `{ formats: ["csv"], csv: { delimiter: "::" }, run: { direct: ${direct} } }`), `
+      window.problems = [];
+      document.addEventListener("omgr-error", ({ detail: { code, path } }) => problems.push({ code, path }));
+    `);
+    await page.getByRole("button", { name: "내보내기" }).click();
+    await start(page).click();
+    await expect.poll(() => call(page, () => window.problems)).toEqual([{ code: "OPTION_INVALID", path: "csv.delimiter" }]);
+  });
+}

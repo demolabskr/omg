@@ -176,3 +176,25 @@ test("winloss는 위치와 부호로 구분한다", () => {
   assert.deepEqual([win.sign, draw.sign, loss.sign], [1, 0, -1]);
   assert.ok(win.y + win.height <= 12 && loss.y >= 12 && draw.height < win.height);
 });
+
+test("일시 셀은 시만 쓴 시차를 읽고 잘못된 시각은 그대로 보인다", () => {
+  const show = (value) => text({ kind: "datetime", timeZone: "UTC" }, value);
+  assert.equal(show("2026-07-01T15:00+09"), show("2026-07-01T06:00Z"));
+  for (const tail of ["T24:00Z", "t15:00Z", "T15:00:99", "T15:00+09:", "T15:00+00:60"]) {
+    const value = "2026-07-01" + tail;
+    assert.equal(show(value), value);
+  }
+});
+
+test("날짜와 일시 셀은 0000년을 적고 달력 양 끝의 분을 지킨다", () => {
+  const show = (value) => text({ kind: "datetime", timeZone: "UTC" }, value, { locale: "en" });
+  assert.equal(text({ kind: "date" }, "0000-01-01", { locale: "en" }), "Jan 1, 0000");
+  assert.match(show("0000-01-01T00:00+09:00"), /^Jan 1, 0000, 12:00/);
+  assert.match(show("9999-12-31T23:59-12:00"), /^Dec 31, 9999, 11:59/);
+});
+
+test("일시 셀은 시간대가 빠지면 적힌 시각을 보인다", () => {
+  for (const timeZone of ["UTC", "Asia/Seoul"]) {
+    assert.match(text({ kind: "datetime", timeZone }, "2026-07-01T15:00", { locale: "en" }), /^Jul 1, 2026, 3:00\s*PM/);
+  }
+});

@@ -60,13 +60,16 @@ impl Saves {
     }
 }
 
-#[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-enum Kind {
-    New,
-    Changed,
-    Deleted,
+string_enum! {
+    #[derive(Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
+    enum Kind {
+        New => "new",
+        Changed => "changed",
+        Deleted => "deleted",
+    }
 }
+
+check_names!(Kind => "new");
 
 #[derive(Deserialize, Serialize)]
 struct Change {

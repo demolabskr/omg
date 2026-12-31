@@ -1,10 +1,9 @@
 // 편집기의 글자와 저장할 값 사이의 변환, 셀의 규칙. DOM을 쓰지 않는다.
 
-import { intl } from "./region.js";
+import { calendarTime, readDate } from "./dates.js";
+import { intl, wall } from "./region.js";
 import { plain } from "./sources.js";
 
-const MOMENT = /^(\d{4}-\d{2}-\d{2})([T ])((?:[01]\d|2[0-3]):[0-5]\d)(:[0-5]\d(?:\.\d+)?)?(Z|[+-](?:[01]\d|2[0-3]):?[0-5]\d)?$/i;
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 /** 배정밀도로 정확히 담을 수 있는 유효 숫자 */
 const DIGITS = 15;
@@ -82,56 +81,43 @@ function numberText(value, locale) {
 
 // ── 일시 ─────────────────────────────────────────────────────
 
-/** 그 시간대의 벽시계. `2027-01-01T09:30:00` 모양이다. */
-function wall(instant, timeZone) {
-  const parts = intl(Intl.DateTimeFormat, "en-CA", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  }).formatToParts(instant);
-  const at = (type) => parts.find((part) => part.type === type).value;
-  return `${at("year").padStart(4, "0")}-${at("month")}-${at("day")}T${at("hour")}:${at("minute")}:${at("second")}`;
-}
-
 /** 벽시계의 시각을 실제 시각으로 바꾼다. 시간대의 차이는 그 무렵의 것으로 한 번 더 맞춘다. */
 function instantOf(text, timeZone) {
-  const target = Date.parse(`${text}Z`);
+  const target = readDate(text).utc;
   let guess = target;
-  for (let pass = 0; pass < 2; pass += 1) guess += target - Date.parse(`${wall(guess, timeZone)}Z`);
+  for (let pass = 0; pass < 2; pass += 1) {
+    guess += target - wall(guess, timeZone);
+  }
   return guess;
 }
-
-const offsetMinutes = (offset) => (/^z$/i.test(offset) ? 0 : (offset[0] === "-" ? -1 : 1) * (Number(offset.slice(1, 3)) * 60 + Number(offset.slice(-2))));
 
 const zoneOf = (timeZone) => timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 /** 시간대가 적힌 일시는 화면에 보이는 시간대로 고치고 원래 표기로 돌려놓는다. */
 function momentText(value, timeZone) {
-  const parts = typeof value === "string" ? MOMENT.exec(value) : null;
-  if (!parts) return typeof value === "string" && DAY.test(value) ? `${value}T00:00` : "";
-  const [, day, , time, , offset] = parts;
-  if (!offset) return `${day}T${time}`;
-  return wall(Date.parse(value), zoneOf(timeZone)).slice(0, 16);
+  const parts = readDate(value);
+  if (!parts) return "";
+  if (parts.day) return value + "T00:00";
+  if (!parts.offset) return value.slice(0, 16).replace(" ", "T");
+  return new Date(calendarTime(wall(parts.utc, zoneOf(timeZone)))).toISOString().slice(0, 16);
 }
 
 function momentValue(text, before, timeZone) {
-  const parts = typeof before === "string" ? MOMENT.exec(before) : null;
-  if (!parts) return { value: text };
-  const [, , between, , seconds, offset] = parts;
-  const tail = seconds ? ":00" : "";
-  if (!offset) return { value: `${text.replace("T", between)}${tail}` };
+  const parts = readDate(before);
+  if (!parts?.between) return { value: text };
+  const { between, second, offset, shift } = parts;
+  const tail = second ? ":00" : "";
+  if (!offset) return { value: text.replace("T", between) + tail };
   const zone = zoneOf(timeZone);
   const instant = instantOf(`${text}:00`, zone);
   // 서머타임이 시작될 때 건너뛰는 시각이다.
-  if (!wall(instant, zone).startsWith(text)) return wrong("gap");
-  const local = new Date(instant + offsetMinutes(offset) * 60_000).toISOString();
+  if (wall(instant, zone) !== readDate(text).utc) return wrong("gap");
+  const local = new Date(instant + shift * 60_000).toISOString();
+  if (local.length !== 24) return wrong("date");
   return { value: `${local.slice(0, 10)}${between}${local.slice(11, 16)}${tail}${offset}` };
 }
 
-function isDay(text) {
-  const parts = DAY.exec(text);
-  if (!parts) return false;
-  const day = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === text;
-}
+const isDay = (text) => Boolean(readDate(text)?.day);
 
 // ── 편집기 ───────────────────────────────────────────────────
 
@@ -174,8 +160,9 @@ export function readInput(editor, text, before, { locale = "ko", timeZone = null
     case "date":
       return isDay(trimmed) ? { value: trimmed } : wrong("date");
     case "datetime": {
-      const parts = MOMENT.exec(trimmed);
-      return parts && !parts[5] && isDay(parts[1]) && TIME.test(parts[3]) ? momentValue(`${parts[1]}T${parts[3]}`, plain(before), timeZone) : wrong("date");
+      const parts = readDate(trimmed);
+      if (!parts?.between || parts.offset) return wrong("date");
+      return momentValue(trimmed.slice(0, 16).replace(" ", "T"), plain(before), timeZone);
     }
     case "time":
       return TIME.test(trimmed) ? { value: trimmed } : wrong("time");
@@ -192,7 +179,9 @@ export function readInput(editor, text, before, { locale = "ko", timeZone = null
 function beyond(value, limit) {
   if (typeof limit === "number") return typeof value === "number" ? value - limit : 0;
   if (typeof value !== "string") return 0;
-  if (MOMENT.exec(value)?.[5] && MOMENT.exec(limit)?.[5]) return Date.parse(value) - Date.parse(limit);
+  const left = readDate(value);
+  const right = readDate(limit);
+  if (left?.offset && right?.offset) return left.utc - right.utc;
   const length = Math.min(value.length, limit.length);
   const [one, other] = [value.slice(0, length).replace(" ", "T"), limit.slice(0, length).replace(" ", "T")];
   return one < other ? -1 : one > other ? 1 : 0;

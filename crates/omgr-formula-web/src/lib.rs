@@ -3,6 +3,9 @@
 //! 입력과 출력은 JSON 문자열이다. 행과 열은 키로, 글자의 자리는 UTF-16으로 적는다.
 //! 읽을 수 없는 수식은 던지지 않고 `{ problem }`으로 돌려준다. 모양이 틀린 입력만 `FORMULA_INPUT`을 던진다.
 
+#[macro_use]
+mod string_enum;
+
 mod desk;
 mod wire;
 

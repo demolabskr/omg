@@ -23,7 +23,9 @@ function toEnd(input) {
 function textEditor({ editor, column, value, text, context }) {
   const first = inputText(editor, value, context);
   const { step } = editor;
-  const input = h("input", { className: "omgr-editor-input", type: NATIVE[editor.kind] ?? "text", "aria-label": column.title, autocomplete: "off", spellcheck: "false" });
+  // 날짜 입력란은 0000년을 빈칸으로 바꾼다.
+  const type = (editor.kind === "date" || editor.kind === "datetime") && first.startsWith("0000-") ? "text" : NATIVE[editor.kind] ?? "text";
+  const input = h("input", { className: "omgr-editor-input", type, "aria-label": column.title, autocomplete: "off", spellcheck: "false" });
   if (["number", "currency", "percent"].includes(editor.kind)) input.inputMode = "decimal";
   // 바로 입력으로 열었으면 친 글자가 이 입력란에 이어서 들어간다.
   input.value = text ?? first;

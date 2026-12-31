@@ -23,18 +23,19 @@ pub enum Stage {
     Failed,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Scope {
-    #[default]
-    All,
-    /// 지금 쪽. 한 목록에서는 쓰지 않는다.
-    Page,
-    Selected,
-    /// 고른 셀 범위의 행과 열
-    Cells,
-    /// 사용자가 넣은 조건을 뺀 전체. 개발자가 정한 처음 조건은 남는다.
-    Everything,
+string_enum! {
+    #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Scope {
+        #[default]
+        All => "all",
+        /// 지금 쪽. 한 목록에서는 쓰지 않는다.
+        Page => "page",
+        Selected => "selected",
+        /// 고른 셀 범위의 행과 열
+        Cells => "cells",
+        /// 사용자가 넣은 조건을 뺀 전체. 개발자가 정한 처음 조건은 남는다.
+        Everything => "everything",
+    }
 }
 
 /// 실패한 뒤 이어서 할 수 있는 동작.
@@ -48,12 +49,15 @@ pub enum Retry {
     Regenerate,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Requirement {
-    Approval,
-    Reason,
+string_enum! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+    pub enum Requirement {
+        Approval => "approval",
+        Reason => "reason",
+    }
 }
+
+check_names!(Scope => "all", Requirement => "approval");
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct ExportChoice {

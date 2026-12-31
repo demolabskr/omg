@@ -1,5 +1,6 @@
 // 지역 설정과 객체 `format`의 표시. 화면에 의존하지 않는 함수만 둔다. 원래 값은 바꾸지 않는다.
 
+import { calendarTime, readDate, utcDay, yearZero } from "./dates.js";
 import { OmgrError } from "./core.js";
 
 const STYLES = ["full", "long", "medium", "short"];
@@ -11,7 +12,6 @@ const NUMBER_KEYS = [
 ];
 const CURRENCY = /^[A-Z]{3}$/i;
 const NUMERIC = /^[+-]?\d+(\.\d+)?$/;
-const ISO = /^(\d{4})-(\d{2})-(\d{2})([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i;
 
 function check(condition, path) {
   if (!condition) throw new OmgrError("OPTION_INVALID", path);
@@ -86,35 +86,53 @@ function formatNumber({ kind, ...options }, value, locale, region) {
   return intl(Intl.NumberFormat, region.number ?? locale, options).format(value);
 }
 
-/** 그 날짜가 달력에 있는지 확인해 UTC 자정으로 돌려준다. */
-function civilDay(year, month, day) {
-  const civil = new Date(0);
-  civil.setUTCFullYear(year, month - 1, day);
-  return civil.getUTCMonth() === month - 1 && civil.getUTCDate() === day ? civil : null;
+/** 그 시간대의 벽시계 숫자를 세계시 기준으로 담는다. 저장할 때는 달력 밖인지도 검사한다. */
+export function wall(instant, timeZone) {
+  const parts = intl(Intl.DateTimeFormat, "en-CA", {
+    timeZone, hourCycle: "h23", era: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(instant);
+  const at = (type) => parts.find((part) => part.type === type).value;
+  const year = at("era") === "BC" ? 1 - Number(at("year")) : Number(at("year"));
+  const day = utcDay(year, Number(at("month")), Number(at("day")));
+  return day.setUTCHours(Number(at("hour")), Number(at("minute")), Number(at("second")));
+}
+
+export function dateText(parsed, locale, options, timeZone) {
+  const zone = parsed.offset ? timeZone : "UTC";
+  const styles = { ...options };
+  if (zone) styles.timeZone = zone;
+  if (!parsed.offset && (styles.timeStyle === "long" || styles.timeStyle === "full")) {
+    styles.timeStyle = "medium";
+  }
+  const format = intl(Intl.DateTimeFormat, locale, styles);
+  const { date } = parsed;
+  let instant = date.getTime();
+  let zero = false;
+  if (date.getUTCFullYear() <= 1 || date.getUTCFullYear() >= 9999) {
+    const local = zone === "UTC" ? instant : wall(date, zone);
+    const limited = calendarTime(local);
+    instant += limited - local;
+    zero = new Date(limited).getUTCFullYear() === 0;
+  }
+  return zero ? yearZero(format, format.formatToParts(instant)) : format.format(instant);
 }
 
 function formatDate({ date, time, timeZone }, value, locale, region) {
-  let moment = value;
-  if (typeof value === "string") {
-    const parts = ISO.exec(value);
-    if (!parts) return null;
-    const day = civilDay(Number(parts[1]), Number(parts[2]), Number(parts[3]));
-    if (!day) return null;
-    // 날짜만 있는 값은 시간대와 상관없는 그 날이다. 시각만 보이라고 하면 보일 것이 없다.
-    if (!parts[4]) {
-      if (time && !date) return null;
-      return intl(Intl.DateTimeFormat, locale, { dateStyle: date ?? "medium", timeZone: "UTC" }).format(day);
-    }
-    moment = new Date(value);
-  } else if (typeof value !== "number" && !(value instanceof Date)) return null;
-  const at = new Date(moment);
-  if (Number.isNaN(at.getTime())) return null;
   const zone = timeZone ?? region.timeZone;
-  return intl(Intl.DateTimeFormat, locale, {
+  const options = {
     ...((date || !time) && { dateStyle: date ?? "medium" }),
     ...(time && { timeStyle: time }),
-    ...(zone && { timeZone: zone }),
-  }).format(at);
+  };
+  if (typeof value === "string") {
+    const parsed = readDate(value);
+    if (!parsed || (parsed.day && time && !date)) return null;
+    if (parsed.day) delete options.timeStyle;
+    return dateText(parsed, locale, options, zone);
+  }
+  if (typeof value !== "number" && !(value instanceof Date)) return null;
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return null;
+  return intl(Intl.DateTimeFormat, locale, { ...options, ...(zone && { timeZone: zone }) }).format(at);
 }
 
 /** 빈 값은 빈 글자다. 그 형식으로 읽을 수 없는 값은 `null`이며 부르는 쪽이 원래 글자를 보인다. */

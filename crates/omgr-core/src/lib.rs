@@ -3,6 +3,9 @@
 //! 조회 조건, 요청 순서, 페이지, 선택, 권한, 내보내기와 저장하지 않은 변경의 상태를 다룬다.
 //! DOM, 네트워크, 시간, 난수를 쓰지 않는다. 행의 값은 고친 셀([`edits`])에서만 받고 해석하지 않는다.
 
+#[macro_use]
+mod string_enum;
+
 mod blocks;
 pub mod cells;
 pub mod columns;

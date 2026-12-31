@@ -13,7 +13,7 @@ use crate::{Condition, Field, FieldType, Invalid, Op, Rows, Rule, Value, ValueRe
 
 /// 서식 규칙 하나의 판정 방식.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(try_from = "FormatTestInput")]
 pub enum FormatTest {
     /// 상세 조건과 같은 규칙으로 비교한다.
     Rule {
@@ -37,12 +37,77 @@ pub enum FormatTest {
     Steps,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Side {
-    Above,
-    Below,
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum FormatTestInput {
+    Name(String),
+    Data(FormatTestData),
 }
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase")]
+enum FormatTestData {
+    /// 상세 조건과 같은 규칙으로 비교한다.
+    Rule {
+        op: Op,
+        #[serde(default)]
+        value: Option<Value>,
+        #[serde(default)]
+        to: Option<Value>,
+        #[serde(default)]
+        values: Option<Vec<String>>,
+        #[serde(default)]
+        include_children: bool,
+    },
+    Top(u32),
+    Bottom(u32),
+    Average(Side),
+}
+
+impl TryFrom<FormatTestInput> for FormatTest {
+    type Error = &'static str;
+
+    fn try_from(input: FormatTestInput) -> Result<Self, Self::Error> {
+        match input {
+            FormatTestInput::Name(name) => match name.as_str() {
+                "duplicate" => Ok(Self::Duplicate),
+                "unique" => Ok(Self::Unique),
+                "scale" => Ok(Self::Scale),
+                "bar" => Ok(Self::Bar),
+                "steps" => Ok(Self::Steps),
+                _ => Err("알 수 없는 이름입니다"),
+            },
+            FormatTestInput::Data(data) => Ok(match data {
+                FormatTestData::Rule {
+                    op,
+                    value,
+                    to,
+                    values,
+                    include_children,
+                } => Self::Rule {
+                    op,
+                    value,
+                    to,
+                    values,
+                    include_children,
+                },
+                FormatTestData::Top(count) => Self::Top(count),
+                FormatTestData::Bottom(count) => Self::Bottom(count),
+                FormatTestData::Average(side) => Self::Average(side),
+            }),
+        }
+    }
+}
+
+string_enum! {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+    pub enum Side {
+        Above => "above",
+        Below => "below",
+    }
+}
+
+check_names!(Side => "above");
 
 /// 셀 하나의 판정.
 #[derive(Clone, Copy, Debug, PartialEq)]

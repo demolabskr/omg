@@ -65,3 +65,50 @@ test("열의 객체 format과 region을 옵션에서 읽고 Intl 객체는 한 �
   rejects(() => readOptions({ columns: [{ key: "a", title: "가", format: { style: "x" } }], rows: [] }), "columns[0].format.style");
   assert.equal(intl(Intl.NumberFormat, "ko", { style: "percent" }), intl(Intl.NumberFormat, "ko", { style: "percent" }));
 });
+
+test("표시 형식은 짧은 시차를 읽고 자정을 넘긴 시각은 거절한다", () => {
+  const show = (value) => format({ time: "short", timeZone: "UTC" }, value, {}, "date");
+  assert.equal(show("2026-07-01 15:00+09"), show("2026-07-01T06:00Z"));
+  assert.equal(show("2026-07-01T24:00Z"), null);
+});
+
+test("날짜 열은 달력 양 끝의 분과 0000년을 표시한다", () => {
+  const show = (value) => format({ date: "medium", time: "short", timeZone: "UTC" }, value, {}, "date");
+  assert.equal(show("0000-01-01"), "Jan 1, 0000");
+  assert.match(show("0000-01-01T00:00+09:00"), /^Jan 1, 0000, 12:00/);
+  assert.match(show("9999-12-31T23:59-12:00"), /^Dec 31, 9999, 11:59/);
+});
+
+test("날짜 열은 시간대가 빠진 일시를 적힌 시각으로 보인다", () => {
+  for (const timeZone of ["UTC", "Asia/Seoul"]) {
+    const value = "2026-07-01T15:00";
+    assert.match(format({ time: "short" }, value, { timeZone }), /^3:00\s*PM/);
+    assert.match(format({ time: "short", timeZone }, value), /^3:00\s*PM/);
+  }
+});
+
+test("달력 마지막 분의 초는 달력 밖으로 넘어갈 때만 0으로 맞춘다", () => {
+  const show = (value, timeZone) => format({ date: "medium", time: "medium", timeZone }, value, {}, "date");
+  const last = "9999-12-31T23:59:59";
+  for (const [suffix, zone] of [["", "UTC"], ["Z", "UTC"], ["+09:00", "Asia/Seoul"], [".999Z", "UTC"]]) {
+    assert.match(show(last + suffix, zone), /11:59:59\sPM$/);
+  }
+  assert.match(show(last + "Z", "Asia/Seoul"), /11:59:00\sPM$/);
+});
+
+test("긴 시각 형식은 시간대가 적힌 일시에만 시간대 이름을 붙인다", () => {
+  const clock = "2026-07-01T15:00";
+  const instant = new Date(clock + "Z");
+  for (const locale of ["ko", "en", "ja", "zh-CN", "es", "cs"]) {
+    const show = (time, value) => format({ date: "medium", time, timeZone: "UTC" }, value, {}, "date", locale);
+    for (const time of ["long", "full"]) {
+      const reference = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: time, timeZone: "UTC" });
+      assert.equal(show(time, clock + "Z"), reference.format(instant));
+      assert.equal(show(time, clock), show("medium", clock));
+    }
+  }
+});
+
+test("불기 날짜 셀은 0000년 3월 1일을 불기 543년으로 적는다", () => {
+  assert.match(format({ date: "long" }, "0000-03-01", {}, "date", "th"), /543/);
+});

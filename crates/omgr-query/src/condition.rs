@@ -3,9 +3,7 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
-use serde::de::{
-    DeserializeSeed, Deserializer, Error, IntoDeserializer, MapAccess, SeqAccess, Visitor,
-};
+use serde::de::{DeserializeSeed, Deserializer, Error, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Serialize};
 
 use crate::matcher::Matcher;
@@ -18,25 +16,28 @@ pub const MAX_RULES: usize = 50;
 /// 읽어 들이는 단계의 상한. 정리하면 얕아지는 입력은 받되 스택은 넘치지 않게 한다.
 const READ_DEPTH: usize = 32;
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
-#[serde(rename_all = "camelCase")]
-pub enum Op {
-    Contains,
-    Equals,
-    StartsWith,
-    EndsWith,
-    NotContains,
-    Gte,
-    Lte,
-    Gt,
-    Lt,
-    Between,
-    OnOrBefore,
-    OnOrAfter,
-    In,
-    Empty,
-    NotEmpty,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Hash)]
+    pub enum Op {
+        Contains => "contains",
+        Equals => "equals",
+        StartsWith => "startsWith",
+        EndsWith => "endsWith",
+        NotContains => "notContains",
+        Gte => "gte",
+        Lte => "lte",
+        Gt => "gt",
+        Lt => "lt",
+        Between => "between",
+        OnOrBefore => "onOrBefore",
+        OnOrAfter => "onOrAfter",
+        In => "in",
+        Empty => "empty",
+        NotEmpty => "notEmpty",
+    }
 }
+
+check_names!(Op => "contains");
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(untagged)]
@@ -146,9 +147,6 @@ impl<'de> DeserializeSeed<'de> for Node {
     type Value = Condition;
 
     fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Condition, D::Error> {
-        if self.0 > READ_DEPTH {
-            return Err(D::Error::custom("조건의 묶음이 너무 깊습니다"));
-        }
         deserializer.deserialize_map(self)
     }
 }
@@ -188,10 +186,7 @@ impl<'de> Visitor<'de> for Node {
                 Name::All => put(&mut all, "all", map.next_value_seed(Items(self.0 + 1))?)?,
                 Name::Any => put(&mut any, "any", map.next_value_seed(Items(self.0 + 1))?)?,
                 Name::Key => put(&mut key, "key", map.next_value::<String>()?)?,
-                Name::Op => {
-                    let name = map.next_value::<String>()?;
-                    put(&mut op, "op", Op::deserialize(name.into_deserializer())?)?;
-                }
+                Name::Op => put(&mut op, "op", map.next_value()?)?,
                 // null과 undefined는 없는 값과 같다.
                 Name::Value => put(&mut value, "value", map.next_value::<Option<Value>>()?)?,
                 Name::To => put(&mut to, "to", map.next_value::<Option<Value>>()?)?,
@@ -204,13 +199,13 @@ impl<'de> Visitor<'de> for Node {
             }
         }
         let (value, to, values) = (value.flatten(), to.flatten(), values.flatten());
-        let include_children = include_children.flatten().unwrap_or_default();
+        let include_children = include_children.flatten();
         let bare = key.is_none()
             && op.is_none()
             && value.is_none()
             && to.is_none()
             && values.is_none()
-            && !include_children;
+            && include_children.is_none();
         match (all, any) {
             (Some(all), None) if bare => Ok(Condition::All { all }),
             (None, Some(any)) if bare => Ok(Condition::Any { any }),
@@ -220,20 +215,23 @@ impl<'de> Visitor<'de> for Node {
                 value,
                 to,
                 values,
-                include_children,
+                include_children: include_children.unwrap_or_default(),
             })),
             _ => Err(A::Error::custom("묶음에는 `all`이나 `any` 하나만 씁니다")),
         }
     }
 }
 
-/// 묶음의 항목. 값은 항목을 감싼 묶음의 수다.
+/// 지금 읽는 배열까지 센 묶음 수다. 빈 배열도 한 겹이다.
 struct Items(usize);
 
 impl<'de> DeserializeSeed<'de> for Items {
     type Value = Vec<Condition>;
 
     fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Self::Value, D::Error> {
+        if self.0 > READ_DEPTH {
+            return Err(D::Error::custom("조건의 묶음이 너무 깊습니다"));
+        }
         deserializer.deserialize_seq(self)
     }
 }

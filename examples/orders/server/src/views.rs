@@ -27,13 +27,14 @@ const NAME_LIMIT: usize = 60;
 const MENU_LIMIT: usize = 64;
 pub const GROUPS: [&str; 2] = ["team-a", "team-b"];
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-enum Scope {
-    Private,
-    Group,
-    Public,
-    Common,
+string_enum! {
+    #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+    enum Scope {
+        Private => "private",
+        Group => "group",
+        Public => "public",
+        Common => "common",
+    }
 }
 
 struct View {
@@ -294,13 +295,16 @@ fn note(inner: &mut Inner, user: User, action: audit::Action, answer: &Result<Va
     audit::record(inner, user, action, result, note);
 }
 
-#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-enum Action {
-    #[default]
-    Save,
-    Default,
+string_enum! {
+    #[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+    enum Action {
+        #[default]
+        Save => "save",
+        Default => "default",
+    }
 }
+
+check_names!(Scope => "private", Action => "save");
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

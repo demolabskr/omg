@@ -38,14 +38,17 @@ pub fn read<'a>(given: &str, keys: impl Iterator<Item = &'a str>) -> Result<Tree
     })
 }
 
-#[derive(Clone, Copy, Default, PartialEq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-enum PageBy {
-    #[default]
-    Roots,
-    Rows,
-    Children,
+string_enum! {
+    #[derive(Clone, Copy, Default, PartialEq, Deserialize)]
+    enum PageBy {
+        #[default]
+        Roots => "roots",
+        Rows => "rows",
+        Children => "children",
+    }
 }
+
+check_names!(PageBy => "roots");
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]

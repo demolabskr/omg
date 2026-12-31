@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inputText, isOlder, readInput, readNumber, ruleProblem } from "../src/edit-values.js";
+import { readClip } from "../src/paste-values.js";
 
 const number = (text, locale = "ko", options) => {
   const { value, error } = readNumber(text, locale, options);
@@ -54,6 +55,7 @@ test("일시는 원래 표기와 시간대를 지킨다", () => {
   assert.deepEqual(readInput(editor, "2027-01-01T10:00", "2027-01-01T09:30:00+09:00", seoul), { value: "2027-01-01T10:00:00+09:00" });
   assert.deepEqual(readInput(editor, "2027-01-01T10:00", "2027-01-01 09:30", seoul), { value: "2027-01-01 10:00" });
   assert.deepEqual(readInput(editor, "2027-01-01T10:00", null, seoul), { value: "2027-01-01T10:00" });
+  assert.deepEqual(readInput(editor, "2027-01-01T10:00:42.123", null, seoul), { value: "2027-01-01T10:00" });
   // 서머타임이 시작될 때 건너뛰는 시각이다.
   assert.deepEqual(readInput(editor, "2027-03-14T02:30", "2027-01-01T00:00Z", { timeZone: "America/New_York" }), { error: "gap" });
   const rules = { min: "2027-01-01T01:00Z" };
@@ -136,4 +138,56 @@ test("통화 이름이 아닌 세 글자는 숫자에서 떼지 않는다", () =
   // 파일을 읽는 `values.rs`의 `codes_are_not_amounts`와 같은 입력이다.
   assert.deepEqual(["SKU007", "ABC123", "123BOX", "1200 BOX"].map(loose), Array(4).fill("number"));
   assert.deepEqual(["₩1,200", "1,200원", "KRW 1200", "1200 krw", "USD1,200", "US$1,200", "-USD 1,200", "(1,200 EUR)"].map(loose), [1200, 1200, 1200, 1200, 1200, 1200, -1200, -1200]);
+});
+
+test("일시의 시차와 구분자를 지키고 실제 시각으로 최솟값을 검사한다", () => {
+  const editor = { kind: "datetime" };
+  const zone = { timeZone: "UTC" };
+  for (const [tail, shown, saved] of [
+    ["T15:00+09", "06:00", "T15:30+09"],
+    [" 15:00-0330", "18:30", " 03:00-0330"],
+    ["T15:00z", "15:00", "T06:30z"],
+    [" 15:00:59.123456+0900", "06:00", " 15:30:00+0900"],
+    ["T23:59:59.9+23:59", "00:00", "T06:29:00+23:59"],
+  ]) {
+    const before = "2026-07-01" + tail;
+    assert.equal(inputText(editor, before, zone), "2026-07-01T" + shown);
+    const day = tail.includes("+23:59") ? "2026-07-02" : "2026-07-01";
+    assert.deepEqual(readInput(editor, "2026-07-01T06:30", before, zone), { value: day + saved });
+  }
+  const rules = { min: "2026-07-01T07:00Z" };
+  assert.equal(ruleProblem({ rules }, "2026-07-01T15:00+09", {}, { t: (key) => key }), "rule.min");
+});
+
+test("소문자 t와 잘못 적은 시각은 고친 값에 붙이지 않는다", () => {
+  const editor = { kind: "datetime" };
+  for (const tail of ["t15:00Z", "T1:00", "T15:0", "T15:00+9", "T15:00+09:0", "T15:00+０９", "T15:00:00.１Z", "  15:00", "T15:00+24"]) {
+    const before = "2026-07-01" + tail;
+    assert.equal(inputText(editor, before), "");
+    assert.deepEqual(readInput(editor, "2026-07-01T06:30", before), { value: "2026-07-01T06:30" });
+  }
+});
+
+test("일시 편집기는 달력 양 끝의 분을 보이고 범위 밖의 날짜를 막는다", () => {
+  const editor = { kind: "datetime" };
+  const seoul = { timeZone: "Asia/Seoul" };
+  const utc = { timeZone: "UTC" };
+  const last = "9999-12-31T23:59:59Z";
+  assert.equal(inputText(editor, last, seoul), "9999-12-31T23:59");
+  assert.equal(inputText(editor, "0000-01-01T00:00+09:00", utc), "0000-01-01T00:00");
+  assert.deepEqual(readInput(editor, "9999-12-31T23:58", last, seoul), { value: "9999-12-31T14:58:00Z" });
+  const before = "9999-12-31T19:30+09:00";
+  const saved = { value: "9999-12-31T20:00+09:00" };
+  assert.deepEqual(readInput(editor, "9999-12-31T20:00", before, seoul), saved);
+  assert.deepEqual(readClip({ editor }, "9999-12-31T20:00", { before, ...seoul }), saved);
+  const york = { timeZone: "America/New_York" };
+  for (const clock of ["00:00", "04:56"]) {
+    const text = "0000-01-01T" + clock;
+    const original = "0000-01-02T12:00-04:56";
+    assert.deepEqual(readInput(editor, text, original, york), { value: text + "-04:56" });
+    assert.deepEqual(readClip({ editor }, text, { before: original, ...york }), { value: text + "-04:56" });
+  }
+  assert.deepEqual(readInput(editor, "0000-01-01T00:00", "0000-01-02T00:00-12:00", utc), { error: "date" });
+  assert.deepEqual(readInput(editor, "9999-12-31T23:58", "9999-12-31T22:00+09", utc), { error: "date" });
+  assert.deepEqual(readInput(editor, "9999-12-30T23:58", last, seoul), { value: "9999-12-30T14:58:00Z" });
 });

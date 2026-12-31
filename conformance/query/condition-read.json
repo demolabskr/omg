@@ -4,6 +4,54 @@
   "data": {},
   "cases": [
     {
+      "name": "빈 묶음도 한 겹으로 세어 32겹까지 읽는다.",
+      "input": {"text":"{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"all\":[]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}"},
+      "action": "readCondition",
+      "expect": {"result":{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"any":[{"all":[]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}}
+    },
+    {
+      "name": "33겹째 묶음이 비어 있어도 거절한다.",
+      "input": {"text":"{\"all\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"any\":[{\"all\":[]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
+      "name": "묶음의 value가 널이면 빼고 읽는다.",
+      "input": {"text":"{\"any\":[],\"value\":null}"},
+      "action": "readCondition",
+      "expect": {"result":{"any":[]}}
+    },
+    {
+      "name": "묶음의 to가 널이면 빼고 읽는다.",
+      "input": {"text":"{\"any\":[],\"to\":null}"},
+      "action": "readCondition",
+      "expect": {"result":{"any":[]}}
+    },
+    {
+      "name": "묶음의 values가 널이면 빼고 읽는다.",
+      "input": {"text":"{\"any\":[],\"values\":null}"},
+      "action": "readCondition",
+      "expect": {"result":{"any":[]}}
+    },
+    {
+      "name": "묶음의 includeChildren이 널이면 빼고 읽는다.",
+      "input": {"text":"{\"any\":[],\"includeChildren\":null}"},
+      "action": "readCondition",
+      "expect": {"result":{"any":[]}}
+    },
+    {
+      "name": "묶음의 includeChildren이 거짓이면 거절한다.",
+      "input": {"text":"{\"all\":[],\"includeChildren\":false}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
+      "name": "묶음의 includeChildren이 참이면 거절한다.",
+      "input": {"text":"{\"all\":[],\"includeChildren\":true}"},
+      "action": "readCondition",
+      "expect": {"error":{"code":"QUERY_INVALID"}}
+    },
+    {
       "name": "연산자를 객체로 적으면 거절한다.",
       "input": {"text":"{\"key\":\"a\",\"op\":{\"empty\":null}}"},
       "action": "readCondition",
