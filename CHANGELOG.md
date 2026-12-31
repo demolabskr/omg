@@ -40,7 +40,7 @@
 
 ## 0.22.1
 
-제품 이름을 omgr에서 **OMG**(Oh My Grid)로 바꾼 판이다. 기능과 동작은 0.22.0과 같다.
+제품 이름을 omgr에서 **OMG**(Oh My Grid)로 바꾼 판이다. 기능과 동작은 0.22.0과 같다. 릴리스는 따로 내지 않고 0.22.2에 함께 담았다.
 
 ### 바꾼 것
 
@@ -62,7 +62,7 @@
 - 코드를 고치지 않으려면 `package.json`에서 의존성 이름은 `omgr`로 두고 주소만 바꾼다. `import "omgr"`가 그대로 된다.
 
   ```json
-  { "dependencies": { "omgr": "https://github.com/demolabskr/omg/releases/download/v0.22.1/omg-0.22.1.tgz" } }
+  { "dependencies": { "omgr": "https://github.com/demolabskr/omg/releases/download/v0.22.2/omg-0.22.2.tgz" } }
   ```
 
 - 새 이름으로 옮기려면 `omgr`를 지우고 새 주소로 설치한 뒤, 가져오는 경로의 첫머리만 `omgr`에서 `omg`로 바꾼다. `omgr/omgr.css`는 `omg/omgr.css`가 된다. 한 앱에 두 이름을 함께 설치하지 않는다.
