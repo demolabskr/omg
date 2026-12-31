@@ -13,6 +13,8 @@ async function addressOf(page, server, name) {
   await page.goto(`${server}/pivot.html?small&open=page`);
   await page.locator(`#own .omgr-pivot-place tr[data-key='r:["서울"]'] td[data-focus$='v:["도서"]:0']`).click();
   await page.waitForURL(/pivot-detail/);
+  // 엔진을 다 받기 전에 같은 주소로 다시 이동하면 WebKit이 끊긴 요청을 앞 화면의 오류로 알린다.
+  await page.waitForFunction(() => "ready" in document.documentElement.dataset);
   return page.url();
 }
 
