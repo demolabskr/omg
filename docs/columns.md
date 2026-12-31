@@ -28,7 +28,7 @@
 |---|---|---|
 | `badge` | `tones: { [값]: Tone }` | 색과 이름. 이름은 `options`의 `label`을 쓴다. |
 | `person` | `photo({ key, row })`나 `photo: { field }` | 사진과 이름. 사진이 없거나 읽지 못하면 이름의 첫 글자 |
-| `date`, `datetime` | `dateStyle`, `timeZone` | 언어에 맞춘 날짜. `YYYY-MM-DD`는 시간대를 바꾸지 않는다. |
+| `date`, `datetime` | `dateStyle`, `timeZone` | 언어에 맞춘 날짜. 시간대가 적힌 일시만 열이나 표의 시간대로 옮긴다. |
 | `number` | `digits` | 천 단위 구분자 |
 | `money` | `currency`(코드 또는 `({ row }) => 코드`), `display: "symbol" \| "code"` | 금액과 통화 |
 | `progress` | `max`(기본 100) | 숫자와 막대. 100%를 넘어도 숫자는 그대로 보인다. |
@@ -67,7 +67,9 @@
 { key: "orderedAt", type: "date", format: { date: "medium", time: "short", timeZone: "UTC" } }
 ```
 
-객체를 주면 `Intl`로 표시한다. 정렬, 조건, 복사의 원래 값은 그대로다. 복사한 글자는 화면과 같다. `style`은 `"decimal"`, `"currency"`, `"percent"`, `"unit"`이다. 시각이 없는 날짜(`2026-02-02`)는 시간대를 바꿔도 날짜가 바뀌지 않는다. 빈 값은 빈 칸이다. 표 전체의 시간대와 통화는 [`region`](appearance.md#언어와-지역)으로 정한다.
+객체를 주면 `Intl`로 표시한다. 정렬, 조건, 복사의 원래 값은 그대로다. 복사한 글자는 화면과 같다. `style`은 `"decimal"`, `"currency"`, `"percent"`, `"unit"`이다. 빈 값은 빈 칸이다. 표 전체의 시간대와 통화는 [`region`](appearance.md#언어와-지역)으로 정한다.
+
+날짜와 일시 셀, 객체 형식 모두 시간대가 빠진 값은 적힌 날짜와 시각 그대로 표시한다. 시간대가 빠진 일시는 `time`이 `long`이나 `full`이어도 `medium`처럼 초까지 표시한다. 시간대를 옮긴 일시가 [달력 범위](data.md#날짜-조건)를 벗어나면 첫 분이나 마지막 분으로 맞춘다. 그레고리력의 0000년은 `0000`으로 적는다.
 
 ## 조건부 서식
 
