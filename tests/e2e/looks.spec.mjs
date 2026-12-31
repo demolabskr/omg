@@ -185,6 +185,29 @@ test("일시 열과 일시 셀은 시차를 적용하고 읽지 못한 시각은
   }
 });
 
+test("서울의 옛 일시를 그대로 확정하고 분을 고쳐 저장한다", async ({ page }) => {
+  await page.evaluate(async () => {
+    window.grid = await window.make({
+      columns: [{ key: "at", title: "접수", type: "date", cell: "datetime", editable: true, editor: "datetime" }],
+      rows: [{ key: "k1", at: "1900-01-01T15:32:30Z" }],
+      locale: "ko", region: { timeZone: "Asia/Seoul" },
+      editing: { when: "manual", save: async () => ({ results: [{ key: "k1", status: "saved" }] }) },
+    });
+    window.grid.editCell("k1", "at");
+  });
+  const input = page.locator("omgr-grid input.omgr-editor-input");
+  await expect(input).toHaveValue("1900-01-01T23:59");
+  await input.press("Enter");
+  await expect(input).toHaveCount(0);
+  expect(await page.evaluate(() => window.grid.getChanges())).toEqual([]);
+  await page.evaluate(() => window.grid.editCell("k1", "at"));
+  await input.fill("1900-01-02T00:01");
+  await input.press("Enter");
+  await expect.poll(() => page.evaluate(() => window.grid.getChanges()[0]?.values.at)).toBe("1900-01-01T15:34:00Z");
+  const shown = new Intl.DateTimeFormat("ko", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" });
+  await expect(page.locator('tr[data-key="k1"] td').last()).toHaveText(shown.format(Date.parse("1900-01-02T00:01Z")));
+});
+
 test("일시 편집기는 시만 적은 시차를 원래 꼴로 저장한다", async ({ page }) => {
   await page.evaluate(async () => {
     window.grid = await window.make({

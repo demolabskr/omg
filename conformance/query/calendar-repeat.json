@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "description": "2000년부터 28년 중 2000년, 2003년, 2010년에만 한 시간 앞선다. 그 뒤 토요일에 시작하는 윤년과 수요일이나 금요일에 시작하는 평년에 이 시차를 쓴다.",
+  "data": {
+    "columns": [
+      {
+        "key": "at",
+        "type": "date"
+      }
+    ],
+    "rows": [
+      {
+        "id": "2100",
+        "at": "2100-06-30T23:30Z"
+      },
+      {
+        "id": "2200",
+        "at": "2200-06-30T23:30Z"
+      },
+      {
+        "id": "2400",
+        "at": "2400-06-30T23:30Z"
+      },
+      {
+        "id": "9999",
+        "at": "9999-06-30T23:30Z"
+      },
+      {
+        "id": "옛날",
+        "at": "1969-12-30T23:30Z"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "2100년은 금요일에 시작하는 평년이라 2010년의 시차를 쓴다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2100-07-01"},"sort":[],"calendar":{"offsets":[[-3000,0],[-2880,60],[0,0],[15778080,60],[16305120,0],[17356320,60],[17881920,0],[21038400,60],[21564000,0]],"repeatFrom":2000}},
+      "expect": {"result":["2100"]}
+    },
+    {
+      "name": "2200년은 수요일에 시작하는 평년이라 2003년의 시차를 쓴다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2200-07-01"},"sort":[],"calendar":{"offsets":[[-3000,0],[-2880,60],[0,0],[15778080,60],[16305120,0],[17356320,60],[17881920,0],[21038400,60],[21564000,0]],"repeatFrom":2000}},
+      "expect": {"result":["2200"]}
+    },
+    {
+      "name": "2400년은 토요일에 시작하는 윤년이라 2000년의 시차를 쓴다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2400-07-01"},"sort":[],"calendar":{"offsets":[[-3000,0],[-2880,60],[0,0],[15778080,60],[16305120,0],[17356320,60],[17881920,0],[21038400,60],[21564000,0]],"repeatFrom":2000}},
+      "expect": {"result":["2400"]}
+    },
+    {
+      "name": "9999년은 금요일에 시작하는 평년이라 2010년의 시차를 쓴다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"9999-07-01"},"sort":[],"calendar":{"offsets":[[-3000,0],[-2880,60],[0,0],[15778080,60],[16305120,0],[17356320,60],[17881920,0],[21038400,60],[21564000,0]],"repeatFrom":2000}},
+      "expect": {"result":["9999"]}
+    },
+    {
+      "name": "1970년 전에 음수로 적은 시작 분부터 한 시간 앞선다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"1969-12-31"},"sort":[],"calendar":{"offsets":[[-3000,0],[-2880,60],[0,0],[15778080,60],[16305120,0],[17356320,60],[17881920,0],[21038400,60],[21564000,0]],"repeatFrom":2000}},
+      "expect": {"result":["옛날"]}
+    },
+    {
+      "name": "음수인 해를 거절한다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2000-01-01"},"sort":[],"calendar":{"repeatFrom":-1,"offsets":[[0,0]]}},
+      "expect": {"error":{"code":"QUERY_INVALID","path":"calendar"}}
+    },
+    {
+      "name": "평년인 2100년이 드는 28년을 거절한다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2000-01-01"},"sort":[],"calendar":{"repeatFrom":2073,"offsets":[[0,0]]}},
+      "expect": {"error":{"code":"QUERY_INVALID","path":"calendar"}}
+    },
+    {
+      "name": "범위를 넘는 해를 거절한다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2000-01-01"},"sort":[],"calendar":{"repeatFrom":9973,"offsets":[[0,0]]}},
+      "expect": {"error":{"code":"QUERY_INVALID","path":"calendar"}}
+    },
+    {
+      "name": "빈 시차 목록을 거절한다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2000-01-01"},"sort":[],"calendar":{"repeatFrom":2000,"offsets":[]}},
+      "expect": {"error":{"code":"QUERY_INVALID","path":"calendar"}}
+    },
+    {
+      "name": "28년이 끝나는 첫 분에 시차가 달라지면 거절한다.",
+      "action": "query",
+      "input": {"search":"","filters":{},"condition":{"key":"at","op":"equals","value":"2000-01-01"},"sort":[],"calendar":{"repeatFrom":2000,"offsets":[[30504960,0]]}},
+      "expect": {"error":{"code":"QUERY_INVALID","path":"calendar"}}
+    }
+  ]
+}

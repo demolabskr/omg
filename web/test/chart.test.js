@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { canNarrow, chartData, chartPlan, fixSteps, focusOf, itemKey, OTHERS, periodOf, picksOf, Slots, stepAt, stepsOf } from "../src/chart-model.js";
 import { chartOption, inkOn } from "../src/chart-option.js";
+import { normalize } from "../src/condition-model.js";
 import { groupText } from "../src/group-text.js";
 import { chartMessages } from "../src/messages-charts.js";
 import { createTranslator, MESSAGES } from "../src/messages.js";
@@ -97,6 +98,29 @@ test("고른 항목을 더하고 뺀 합집합을 조건으로 바꾸고 다시 
   assert.deepEqual(picksOf(focus, pairs, split, context), picked);
   // 표의 다른 조건이면 고른 항목이 아니다.
   assert.deepEqual(picksOf({ key: "region", op: "equals", value: "서울" }, all, chart, context), []);
+});
+
+test("단위와 구간이 있는 축에서만 빈 묶음에 읽지 못한 값을 더한다", () => {
+  const pick = (x, token) => focusOf([itemKey({ x: token })], { x }, context);
+  for (const x of [{ key: "day", unit: "day" }, { key: "amount", steps: { size: 10 } }]) {
+    const { key } = x;
+    assert.deepEqual(pick(x, null), { any: [{ key, op: "empty" }, { key, op: "unreadable" }] });
+    assert.deepEqual(pick({ key }, null), { key, op: "empty" });
+    assert.equal(pick({ key }, "abc"), null);
+  }
+  const steps = { key: "amount", steps: { percentile: 4 } };
+  assert.deepEqual(pick(steps, ".."), { key: "amount", op: "gte", value: -Number.MAX_VALUE });
+  const chart = { x: steps };
+  const keys = [itemKey({ x: null }), itemKey({ x: ".." })];
+  assert.deepEqual(picksOf(pick(steps, null), keys, chart, context), [keys[0]]);
+  assert.equal(pick({ key: "amount" }, "012"), null);
+  const split = { x: { key: "region" }, series: steps };
+  const pair = itemKey({ x: "서울", series: null });
+  const focus = focusOf([pair], split, context);
+  assert.deepEqual(focus, { all: [{ key: "region", op: "in", values: ["서울"] }, pick(steps, null)] });
+  assert.deepEqual(picksOf(focus, [pair], split, context), [pair]);
+  assert.equal(pick({ key: "day" }, "2026-07-01T12:00"), null);
+  assert.deepEqual(pick({ key: "amount" }, "0"), { key: "amount", op: "equals", value: 0 });
 });
 
 test("날짜 묶음과 숫자 구간의 양 끝", () => {
@@ -202,4 +226,30 @@ test("불기 묶음은 0000년의 연도를 불기로 적는다", () => {
   const thai = { ...view, options: { locale: "th" } };
   assert.match(groupText({ key: "at", unit: "day" }, "0000-03-01", thai), /543/);
   assert.match(groupText({ key: "at", unit: "week" }, "0000-03-01", thai), /543/);
+});
+
+test("정리한 조건에서 빈 묶음과 숫자 구간을 되찾는다", () => {
+  const month = { key: "day", unit: "month" };
+  const steps = { key: "amount", steps: { size: 10 } };
+  const region = { key: "region" };
+  for (const [x, series, token] of [
+    [month, null, "2026-07"], [region, month, "2026-07"], [region, steps, "10..20"], [steps, month, "2026-07"],
+  ]) {
+    const chart = { x, series };
+    const keys = [null, token].map((value) => itemKey(series ? { x: x === steps ? "10..20" : "서울", series: value } : { x: value }));
+    for (const picked of [[keys[0]], [keys[1]], keys]) {
+      const focus = focusOf(picked, chart, context);
+      const clean = normalize(focus);
+      assert.deepEqual(picksOf(clean, keys, chart, context), picked);
+      assert.deepEqual(focus, clean);
+    }
+  }
+});
+
+test("숫자 축은 지수 없이 적은 수만 조건으로 쓴다", () => {
+  const pick = (x) => focusOf([itemKey({ x })], { x: { key: "amount" } }, context);
+  for (const [token, value] of [["0.0000001", 1e-7], ["1000000000000000000000", 1e21], ["-5", -5], ["0.5", 0.5]]) {
+    assert.deepEqual(pick(token), { key: "amount", op: "equals", value });
+  }
+  for (const token of ["012", "1.50", "abc", "-0", "1e21", "1e-7"]) assert.equal(pick(token), null);
 });

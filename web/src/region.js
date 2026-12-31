@@ -88,13 +88,21 @@ function formatNumber({ kind, ...options }, value, locale, region) {
 
 /** 그 시간대의 벽시계 숫자를 세계시 기준으로 담는다. 저장할 때는 달력 밖인지도 검사한다. */
 export function wall(instant, timeZone) {
-  const parts = intl(Intl.DateTimeFormat, "en-CA", {
-    timeZone, hourCycle: "h23", era: "short", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  }).formatToParts(instant);
-  const at = (type) => parts.find((part) => part.type === type).value;
-  const year = at("era") === "BC" ? 1 - Number(at("year")) : Number(at("year"));
-  const day = utcDay(year, Number(at("month")), Number(at("day")));
-  return day.setUTCHours(Number(at("hour")), Number(at("minute")), Number(at("second")));
+  const first = Math.floor(Number(instant) / 60_000) * 60_000;
+  return Number(instant) + Math.floor(offsetSeconds(zoneClock(timeZone), first) / 60) * 60_000;
+}
+
+const zoneClock = (timeZone) => intl(Intl.DateTimeFormat, "en", { timeZone, timeZoneName: "longOffset" });
+
+// 영어 longOffset의 끝은 GMT 또는 GMT±HH:mm[:ss]다. 음수도 초까지 읽은 뒤 분으로 내린다.
+function offsetSeconds(clock, instant) {
+  const text = clock.format(instant);
+  const sign = text.lastIndexOf("GMT") + 3;
+  if (sign === text.length) return 0;
+  const hours = Number(text.slice(sign + 1, sign + 3));
+  const minutes = hours * 60 + Number(text.slice(sign + 4, sign + 6));
+  const seconds = text.length > sign + 6 ? Number(text.slice(sign + 7)) : 0;
+  return (text[sign] === "-" ? -1 : 1) * (minutes * 60 + seconds);
 }
 
 export function dateText(parsed, locale, options, timeZone) {
@@ -108,10 +116,21 @@ export function dateText(parsed, locale, options, timeZone) {
   const { date } = parsed;
   let instant = date.getTime();
   let zero = false;
-  if (date.getUTCFullYear() <= 1 || date.getUTCFullYear() >= 9999) {
-    const local = zone === "UTC" ? instant : wall(date, zone);
-    const limited = calendarTime(local);
-    instant += limited - local;
+  if (date.getUTCFullYear() < 1973 || date.getUTCFullYear() >= 9999) {
+    const clock = zone === "UTC" ? null : zoneClock(zone);
+    const first = Math.floor(instant / 60_000) * 60_000;
+    const seconds = clock ? offsetSeconds(clock, first) : 0;
+    const limited = calendarTime(instant + Math.floor(seconds / 60) * 60_000);
+    // 원래 시간대 이름을 유지하면서 초 단위 시차만 걷어 낸다.
+    const moved = limited - seconds * 1000;
+    if (clock && (moved !== instant || instant !== first) && offsetSeconds(clock, moved) !== seconds) {
+      // 시차가 분 도중에 뛰어 실제로는 없는 벽시각이다.
+      const name = format.formatToParts(first).find(({ type }) => type === "timeZoneName");
+      const utc = intl(Intl.DateTimeFormat, locale, { ...styles, timeZone: "UTC" });
+      const parts = utc.formatToParts(limited).map((part) => part.type === "timeZoneName" && name ? name : part);
+      return new Date(limited).getUTCFullYear() === 0 ? yearZero(utc, parts) : parts.map(({ value }) => value).join("");
+    }
+    instant = moved;
     zero = new Date(limited).getUTCFullYear() === 0;
   }
   return zero ? yearZero(format, format.formatToParts(instant)) : format.format(instant);
@@ -147,24 +166,90 @@ const zones = new Map();
 export function offsetsOf(timeZone = new Intl.DateTimeFormat().resolvedOptions().timeZone) {
   const kept = zones.get(timeZone);
   if (kept) return kept;
-  const clock = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" });
-  const at = (minutes) => {
-    const part = Object.fromEntries(clock.formatToParts(minutes * 60_000).map(({ type, value }) => [type, Number(value)]));
-    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute) / 60_000 - minutes;
-  };
-  const step = 30 * 24 * 60;
-  const last = Date.UTC(2050, 0, 1) / 60_000;
-  const list = [[0, at(0)]];
-  for (let from = 0; from < last; from += step) {
-    if (at(from + step) === list.at(-1)[1]) continue;
-    let [low, high] = [from, from + step];
-    while (high - low > 1) {
-      const middle = Math.floor((low + high) / 2);
-      if (at(middle) === list.at(-1)[1]) low = middle;
-      else high = middle;
+  const clock = zoneClock(timeZone);
+  const at = (minute) => Math.floor(offsetSeconds(clock, minute * 60_000) / 60);
+  const calendar = buildOffsets(timeZone, at);
+  zones.set(timeZone, calendar);
+  return calendar;
+}
+
+const january = (year) => Date.UTC(year, 0) / 60_000;
+const yearOf = (minute) => new Date(minute * 60_000).getUTCFullYear();
+
+function shape(year) {
+  const leap = january(year + 1) - january(year) === 366 * 1440;
+  return new Date(Date.UTC(year, 0)).getUTCDay() + (leap ? 7 : 0);
+}
+
+function buildOffsets(timeZone, at) {
+  // 첫 변화는 1800년대다. 원래 시차를 빼면 세계시는 전날까지 갈 수 있다.
+  const earliest = utcDay(0, 1, 1).getTime() / 60_000 - 1440;
+  let from = january(1800);
+  if (at(earliest) !== at(from) || at(january(1000)) !== at(from)) from = earliest;
+  const offsets = [[from, at(from)]];
+  if (/^[+-]/.test(timeZone)) return { offsets };
+  // 전환 시각을 직접 읽을 수 있으면 분 중간의 변화는 다음 분부터 싣는다.
+  const temporal = globalThis.Temporal;
+  let point = temporal?.ZonedDateTime?.prototype.getTimeZoneTransition
+    ? temporal.Instant.fromEpochMilliseconds(from * 60_000).toZonedDateTimeISO(timeZone) : null;
+  for (const repeatFrom of [2038, 2101]) {
+    const end = january(repeatFrom + 28);
+    if (point) {
+      while (point) {
+        const next = point.getTimeZoneTransition("next");
+        if (!next || next.epochMilliseconds >= end * 60_000) break;
+        const minute = Math.ceil(next.epochMilliseconds / 60_000);
+        const offset = at(minute);
+        if (minute < end && offset !== offsets.at(-1)[1]) offsets.push([minute, offset]);
+        point = next;
+      }
+    } else {
+      scan(offsets, at, from, end);
     }
-    list.push([high, at(high)]);
+    const changes = offsets.slice(1).filter(([minute]) => minute >= january(repeatFrom));
+    if (matches(at, repeatFrom, changes, offsets.at(-1)[1])) {
+      return changes.length ? { offsets, repeatFrom } : { offsets };
+    }
+    from = end;
   }
-  zones.set(timeZone, list);
-  return list;
+  return { offsets };
+}
+
+// 가장 짧은 두 변화 사이(6일 23시간)보다 좁게 훑고 바뀌는 첫 분만 이분 탐색한다.
+function scan(offsets, at, from, end) {
+  const step = 6 * 1440 + 22 * 60;
+  for (let low = from; low < end - 1;) {
+    let high = Math.min(low + step, end - 1);
+    const previous = offsets.at(-1)[1];
+    const offset = at(high);
+    if (offset !== previous) {
+      while (high - low > 1) {
+        const middle = Math.floor((low + high) / 2);
+        if (at(middle) === previous) low = middle;
+        else high = middle;
+      }
+      offsets.push([high, at(high)]);
+    }
+    low = high;
+  }
+}
+
+function matches(at, first, changes, last) {
+  const years = new Map();
+  for (let year = first; year < first + 28; year++) {
+    if (!years.has(shape(year))) years.set(shape(year), year);
+  }
+  for (const year of [first + 28, first + 29, 2099, 2100, 2101, 2199, 2200, 2201, 2399, 2400, 2401, 5000, 9999]) {
+    if (year < first + 28) continue;
+    const same = years.get(shape(year));
+    const start = january(year);
+    const source = january(same);
+    if (at(start) !== last || at(start + 182 * 1440) !== at(source + 182 * 1440)) return false;
+    for (const [minute, offset] of changes) {
+      if (yearOf(minute) !== same) continue;
+      const target = start + (minute - source);
+      if (at(target) !== offset || at(target - 1) === offset) return false;
+    }
+  }
+  return true;
 }

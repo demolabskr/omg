@@ -126,5 +126,5 @@ export function wireBy({ key, unit, steps, direction, order }) {
 
 /** 요청에 싣는 달력. 날짜를 화면에 보일 때와 같은 시간대를 쓴다. */
 export const wireCalendar = (calendar, region) => ({
-  ...calendar, offsets: offsetsOf(region?.timeZone),
+  ...calendar, ...offsetsOf(region?.timeZone),
 });

@@ -1335,7 +1335,7 @@ export type FormatRule = {
   /** 사용자가 바꾸거나 끌 수 없다. */
   locked?: boolean;
 } & (
-  | { when: Omit<Rule, "key">; style: FormatStyle }
+  | { when: Omit<Rule, "key" | "op"> & { op: Exclude<Operator, "unreadable"> }; style: FormatStyle }
   | { when: { top: number } | { bottom: number }; style: FormatStyle }
   | { when: { average: "above" | "below" }; style: FormatStyle }
   | { when: "duplicate" | "unique"; style: FormatStyle }
@@ -1459,7 +1459,7 @@ export interface ParentLink {
 export type Operator =
   | "contains" | "equals" | "startsWith" | "endsWith" | "notContains"
   | "gte" | "lte" | "gt" | "lt" | "between"
-  | "onOrBefore" | "onOrAfter" | "in" | "empty" | "notEmpty";
+  | "onOrBefore" | "onOrAfter" | "in" | "empty" | "notEmpty" | "unreadable";
 
 export interface Rule {
   key: string;
@@ -1673,7 +1673,15 @@ export interface GroupOptions {
 /** 서버 처리에 보내는 묶기. 응답의 `nodes`에 묶음의 줄을 함께 싣는다. */
 export interface GroupRequest {
   by: { key: string; unit?: DateUnit; steps?: { auto: number } | { every: { size: number; from: number } } | { edges: number[] } | { percentile: number }; descending: boolean; order?: string[] }[];
-  calendar: { weekStart: number; fiscalMonth: number; fiscalDay: number; offsets: [number, number][] };
+  calendar: {
+    weekStart: number;
+    fiscalMonth: number;
+    fiscalDay: number;
+    /** 1970-01-01 00:00 UTC부터 센 시작 분과 UTC보다 앞선 분 */
+    offsets: [number, number][];
+    /** 이 해부터 28년간의 시차를 첫날의 요일과 윤년 여부가 같은 해에 되풀이한다. */
+    repeatFrom?: number;
+  };
 }
 export interface GroupMeasure {
   key: string;
@@ -2695,7 +2703,7 @@ export interface PivotRequest {
     values: { key?: string; kind: string }[];
     calculated: { key: string; expr: string }[];
     after: string[];
-    calendar: unknown;
+    calendar: GroupRequest["calendar"];
     limits: { rows: number; columns: number };
   };
 }

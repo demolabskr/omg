@@ -285,7 +285,7 @@ export class FormatPanel {
     const kinds = (typeOf(column) === "number" ? NUMBER_KINDS : OTHER_KINDS);
     if (!kinds.includes(draft.kind)) draft.kind = "value";
     // 이름으로 찾아 고르는 열은 이 창에 고를 목록이 없다. 이미 고른 값이 있으면 빼거나 둘 수 있다.
-    const ops = opsOf(column).filter((op) => op !== "in" || column.options || draft.values.length > 0);
+    const ops = opsOf(column).filter((op) => op !== "unreadable" && (op !== "in" || column.options || draft.values.length > 0));
     if (!ops.includes(draft.op)) draft.op = ops[0];
     return { kinds, ops };
   }

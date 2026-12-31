@@ -143,6 +143,32 @@ test("소계의 다섯 자리", async ({ page, server }) => {
   expect((await grid.state()).group.subtotal).toBe("collapsed");
 });
 
+for (const [timeZone, at] of [
+  ["Asia/Seoul", "1950-04-03T14:44Z"], ["Asia/Seoul", "1900-01-01T15:32:30Z"],
+  ["America/New_York", "2060-07-01T04:30Z"], ["America/New_York", "9999-07-01T04:30Z"],
+]) {
+  test(`${timeZone} ${at}의 셀과 일 묶음과 날짜 조건`, async ({ page, server }) => {
+    const date = await page.evaluate(([timeZone, at]) => {
+      const clock = new Intl.DateTimeFormat("sv", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+      return clock.format(Math.floor(Date.parse(at) / 60000) * 60000).slice(0, 10);
+    }, [timeZone, at]);
+    const grid = await make(page, server, `{
+      locale: "ko", region: { timeZone: "${timeZone}" }, label: "일시", rowKey: "id",
+      columns: [{ key: "v", title: "날짜", type: "date", cell: { kind: "date", dateStyle: "long" } }],
+      rows: [{ id: "1", v: "${at}" }, { id: "2", v: "2020-01-01" }],
+      group: { by: [{ key: "v", unit: "day" }] }
+    }`);
+    await run(page, () => grid.expandAll());
+    await grid.settle();
+    const shown = new Intl.DateTimeFormat("ko", { dateStyle: "long", timeZone: "UTC" }).format(Date.parse(date));
+    await expect(grid.row("1")).toContainText(shown);
+    expect(await names(page)).toContain(shown + " 1건");
+    await run(page, (value) => grid.setCondition({ key: "v", op: "equals", value }), date);
+    await grid.settle();
+    expect((await grid.keys()).filter((key) => !key.startsWith("omgr:group:"))).toEqual(["1"]);
+  });
+}
+
 test("아홉 단위로 날짜를 묶고 경계를 지킨다", async ({ page, server }) => {
   const days = ["2025-12-31T23:59:00+09:00", "2026-01-01T00:00:00+09:00", "2026-03-31T23:30:00+09:00", "2026-04-01T00:00:00+09:00", "2026-07-05T09:00:00+09:00", "2026-07-06T09:00:00+09:00"];
   const grid = await make(page, server, values(days, '{ by: [{ key: "v", unit: "year" }], fiscalStart: "04-01" }', { type: "date", extra: 'region: { timeZone: "Asia/Seoul" },' }));

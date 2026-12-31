@@ -38,6 +38,9 @@ pub fn run(rows: &impl Rows, fields: &[Field], query: &Query<'_>) -> Result<Vec<
         None => None,
     };
     let orders = orders(fields, query.sort)?;
+    if query.calendar.is_some_and(|calendar| !calendar.is_valid()) {
+        return Err(Invalid::at("calendar"));
+    }
     let searched: Vec<usize> = (0..fields.len())
         .filter(|&field| fields[field].searchable && fields[field].kind != FieldType::Number)
         .collect();

@@ -55,6 +55,8 @@ fn main() -> Result<(), Invalid> {
 - 가린 값은 `mask(rule, value)`로 만든다. 찾기와 정렬에도 가린 값을 넘긴다.
 - 합계와 평균은 `Stats`, 계층은 `Tree`, 묶기는 `GroupView`, 피벗은 `Pivot`이 맡는다.
 
+`omgr_query::Calendar`의 `offsets: Vec<(i64, i32)>`에 시작 분과 시차를 담는다. [서버 요청의 달력](grouping.md)에서 받은 `repeatFrom`은 `repeat_from: Option<i32>`에 담는다. 예를 들어 시차가 늘 9시간인 곳은 `let calendar = omgr_query::Calendar { offsets: vec![(0, 540)], ..Default::default() };`로 쓴다. 날짜 조건을 볼 때는 `Query.calendar`에 이 달력의 참조를 `Some(&calendar)`로 준다. 묶기에도 같은 달력을 쓴다.
+
 ## 파일
 
 읽기는 `inspect` → `read` → `suggest` → `convert` → `compare` 순서다. 쓰기는 `write`와 `file_name`이다. 큰 파일은 `Splitter`로 나누고 `bundle`이 ZIP으로 묶는다. 모든 옵션과 결과는 `serde`로 읽고 쓰며 이름은 [파일 가져오기와 내보내기](files.md)의 옵션과 같다. 한도를 넘거나 손상된 파일은 `FileError`로 거절하고 오류에 셀 값을 담지 않는다.

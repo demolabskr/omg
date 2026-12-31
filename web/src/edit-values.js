@@ -82,8 +82,7 @@ function numberText(value, locale) {
 // ── 일시 ─────────────────────────────────────────────────────
 
 /** 벽시계의 시각을 실제 시각으로 바꾼다. 시간대의 차이는 그 무렵의 것으로 한 번 더 맞춘다. */
-function instantOf(text, timeZone) {
-  const target = readDate(text).utc;
+function instantOf(target, timeZone) {
   let guess = target;
   for (let pass = 0; pass < 2; pass += 1) {
     guess += target - wall(guess, timeZone);
@@ -109,9 +108,10 @@ function momentValue(text, before, timeZone) {
   const tail = second ? ":00" : "";
   if (!offset) return { value: text.replace("T", between) + tail };
   const zone = zoneOf(timeZone);
-  const instant = instantOf(`${text}:00`, zone);
+  const target = readDate(text).utc;
+  const instant = instantOf(target, zone);
   // 서머타임이 시작될 때 건너뛰는 시각이다.
-  if (wall(instant, zone) !== readDate(text).utc) return wrong("gap");
+  if (wall(instant, zone) !== target) return wrong("gap");
   const local = new Date(instant + shift * 60_000).toISOString();
   if (local.length !== 24) return wrong("date");
   return { value: `${local.slice(0, 10)}${between}${local.slice(11, 16)}${tail}${offset}` };

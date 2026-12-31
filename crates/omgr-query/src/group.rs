@@ -846,6 +846,123 @@ mod tests {
         );
     }
 
+    fn check_buckets(kind: FieldType, axis: GroupBy, cells: Vec<Value>) {
+        use serde_json::json;
+
+        let found: Vec<_> = (0..cells.len()).collect();
+        let table = Table::new(found.iter().map(usize::to_string).collect(), vec![cells]).unwrap();
+        let fields = [field("v", kind)];
+        let calendar = Calendar::default();
+        let unit = axis.unit;
+        let groups = Groups::new(&table, &fields, &found, &[axis], &calendar).unwrap();
+        for index in groups.roots {
+            let group = &groups.list[index];
+            let rule = match (group.token.as_deref(), unit) {
+                (None, _) => json!({"any": [
+                    {"key":"v","op":"empty"}, {"key":"v","op":"unreadable"}
+                ]}),
+                (Some(token), None) => {
+                    let (from, to) = token.split_once("..").unwrap();
+                    let mut rules = Vec::new();
+                    if !from.is_empty() {
+                        rules.push(
+                            json!({"key":"v","op":"gte","value":from.parse::<f64>().unwrap()}),
+                        );
+                    }
+                    if !to.is_empty() {
+                        rules.push(json!({"key":"v","op":"lt","value":to.parse::<f64>().unwrap()}));
+                    }
+                    if rules.is_empty() {
+                        rules.push(json!({"key":"v","op":"gte","value":f64::MIN}));
+                    }
+                    json!({"all":rules})
+                }
+                (Some(token), Some(Unit::Day)) => json!({"key":"v","op":"equals","value":token}),
+                (Some(token), Some(unit)) => {
+                    let (start, end) = match unit {
+                        Unit::Year | Unit::Fiscal => ("01-01", "12-31"),
+                        Unit::Half => ("07-01", "12-31"),
+                        Unit::Quarter => ("07-01", "09-30"),
+                        Unit::Month => ("07-01", "07-31"),
+                        Unit::Week => ("06-29", "07-05"),
+                        _ => unreachable!(),
+                    };
+                    let year = &token[..4];
+                    json!({"key":"v","op":"between","value":format!("{year}-{start}"),"to":format!("{year}-{end}")})
+                }
+            };
+            let condition = serde_json::from_value(rule).unwrap();
+            let query = crate::Query {
+                search: "",
+                filters: &BTreeMap::new(),
+                condition: Some(&condition),
+                sort: &[],
+                calendar: Some(&calendar),
+            };
+            assert_eq!(
+                crate::run(&table, &fields, &query).unwrap(),
+                group.members,
+                "{unit:?} {:?}",
+                group.token
+            );
+        }
+    }
+
+    #[test]
+    fn 날짜와_구간의_묶음을_고르면_그_행만_남는다() {
+        let mixed = vec![
+            Value::Null,
+            Value::Text(String::new()),
+            Value::List(vec![String::new()]),
+            Value::List(vec!["가".into()]),
+            Value::Text("미정".into()),
+            Value::Text("2026-13-45".into()),
+            Value::Bool(false),
+            Value::Text("2026-07-01T99:99Z".into()),
+            Value::Text("2027-07-02".into()),
+            Value::Number(0.0),
+            Value::Number(10.0),
+            Value::Number(20.0),
+        ];
+        for unit in [
+            Unit::Year,
+            Unit::Half,
+            Unit::Quarter,
+            Unit::Month,
+            Unit::Week,
+            Unit::Day,
+            Unit::Fiscal,
+        ] {
+            let mut axis = by("v");
+            axis.unit = Some(unit);
+            check_buckets(FieldType::Date, axis, mixed.clone());
+        }
+        for steps in [
+            Steps::Every {
+                size: 10.0,
+                from: 0.0,
+            },
+            Steps::Edges(vec![10.0, 20.0]),
+            Steps::Auto(3),
+            Steps::Percentile(3),
+        ] {
+            let mut axis = by("v");
+            axis.steps = Some(steps);
+            check_buckets(FieldType::Number, axis, mixed.clone());
+        }
+    }
+
+    #[test]
+    fn 한_구간에_숫자만_남는다() {
+        let mut axis = by("v");
+        axis.steps = Some(Steps::Percentile(4));
+        check_buckets(
+            FieldType::Number,
+            axis,
+            vec![Value::Null, Value::Text("12".into()), Value::Number(0.0)],
+        );
+    }
+
     fn cut(values: &[f64], steps: Steps) -> Vec<(String, usize)> {
         let (table, fields) = numbers(values);
         let found: Vec<usize> = (0..values.len()).collect();

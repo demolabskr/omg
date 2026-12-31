@@ -724,6 +724,14 @@ async fn search(app: &Router, user: &str, change: Value) -> (u16, Value) {
 #[tokio::test]
 async fn ac138_conditions_and_sorts() {
     let app = server();
+    let unreadable = json!({ "condition": { "any": [
+        { "key": "quantity", "op": "empty" },
+        { "key": "quantity", "op": "unreadable" }
+    ] } });
+    let (status, result) = search(&app, "kim", unreadable).await;
+    assert_eq!(status, 200, "{result}");
+    assert_eq!(result["total"], 0);
+
     // (분류가 도서 OR 분류가 문구) AND 수량 5 이상 AND 주문일 2026-01-01~2026-01-10
     let condition = json!({ "all": [
         { "any": [

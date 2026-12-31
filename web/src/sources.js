@@ -436,7 +436,7 @@ export class LocalSource {
   #zone(condition) {
     if (!condition || this.#zoned || !this.#options.columns.some(({ type }) => type === "date")) return;
     this.#zoned = true;
-    guard(() => this.#table.setCalendar(JSON.stringify({ offsets: offsetsOf(this.#options.region?.timeZone) })));
+    guard(() => this.#table.setCalendar(JSON.stringify(offsetsOf(this.#options.region?.timeZone))));
   }
 
   async loadPage(request, context) {

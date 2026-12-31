@@ -37,6 +37,9 @@ pub struct Calendar {
     /// 시간대가 적힌 값을 옮길 곳: `(시작하는 때, 협정 세계시보다 앞선 분)`. 때는 1970년부터 센 분이다.
     /// 서머타임처럼 차이가 바뀌는 곳은 바뀔 때마다 하나씩 적는다. 비어 있으면 적힌 시각을 그대로 쓴다.
     pub offsets: Vec<(i64, i32)>,
+    /// 이 해부터 28년 동안의 시차를 첫날의 요일과 윤년 여부가 같은 해에 되풀이한다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repeat_from: Option<i32>,
 }
 
 impl Default for Calendar {
@@ -46,11 +49,21 @@ impl Default for Calendar {
             fiscal_month: 1,
             fiscal_day: 1,
             offsets: Vec::new(),
+            repeat_from: None,
         }
     }
 }
 
 const DAY: i64 = 24 * 60;
+
+fn start(year: i64) -> i64 {
+    days(year, 1, 1) * DAY
+}
+
+fn shape(year: i64) -> (i64, i64) {
+    let first = days(year, 1, 1);
+    (weekday(first), days(year + 1, 1, 1) - first)
+}
 
 impl Calendar {
     pub(crate) fn is_valid(&self) -> bool {
@@ -60,8 +73,17 @@ impl Calendar {
             && self
                 .offsets
                 .iter()
-                .all(|(_, offset)| offset.abs() <= 24 * 60)
+                .all(|(_, offset)| (-1440..=1440).contains(offset))
             && self.offsets.windows(2).all(|pair| pair[0].0 < pair[1].0)
+            && self.repeat_from.is_none_or(|year| {
+                let first = i64::from(year);
+                (0..=9972).contains(&year)
+                    && (first..first + 28).all(|y| y % 100 != 0 || y % 400 == 0)
+                    && self
+                        .offsets
+                        .last()
+                        .is_some_and(|&(at, _)| at < start(first + 28))
+            })
     }
 
     /// 그 값이 든 묶음의 표기와 순서. 읽을 수 없으면 `None`이다.
@@ -117,10 +139,27 @@ impl Calendar {
 
     /// 그때의 차이. 적힌 첫 때보다 앞이면 첫 차이를 쓴다.
     fn offset(&self, minutes: i64) -> Option<i64> {
+        let minutes = self.repeated(minutes);
         let after = self.offsets.partition_point(|(from, _)| *from <= minutes);
         self.offsets
             .get(after.saturating_sub(1))
             .map(|(_, offset)| i64::from(*offset))
+    }
+
+    fn repeated(&self, minutes: i64) -> i64 {
+        let Some(first) = self.repeat_from.map(i64::from) else {
+            return minutes;
+        };
+        if minutes < start(first + 28) {
+            return minutes;
+        }
+        // 원래 시차를 빼면 세계시는 10000년 첫날까지 갈 수 있다.
+        let (year, _, _) = civil(minutes.div_euclid(DAY));
+        let target = shape(year);
+        match (first..first + 28).find(|&candidate| shape(candidate) == target) {
+            Some(same) => minutes - start(year) + start(same),
+            None => minutes,
+        }
     }
 
     /// 1970-01-01부터 센 날과 시. 시각이 적혀 있지 않으면 시가 없다.
@@ -226,6 +265,80 @@ fn civil(days: i64) -> (i64, i64, i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn 첫날의_요일과_윤년이_같은_해를_고른다() -> Result<(), serde_json::Error> {
+        let calendar = Calendar {
+            repeat_from: Some(2000),
+            offsets: vec![
+                (0, 0),
+                (start(2000), 180),
+                (start(2001), 0),
+                (start(2003), 120),
+                (start(2004), 0),
+                (start(2010), 60),
+                (start(2011), 0),
+                (start(2027), 60),
+                (start(2028) - DAY, 0),
+            ],
+            ..Calendar::default()
+        };
+        assert_eq!(serde_json::to_value(&calendar)?["repeatFrom"], 2000);
+        assert!(
+            serde_json::to_value(Calendar::default())?
+                .get("repeatFrom")
+                .is_none()
+        );
+        assert!(calendar.is_valid());
+        for (year, shift) in [
+            (2000, 180),
+            (2027, 60),
+            (2028, 180),
+            (2100, 60),
+            (2200, 120),
+            (2400, 180),
+            (9999, 60),
+            (10000, 180),
+        ] {
+            assert_eq!(calendar.offset(days(year, 1, 1) * DAY), Some(shift));
+        }
+        assert_eq!(calendar.offset(start(2028) - 1), Some(0));
+        let text = "2100-01-03T23:30Z";
+        for (unit, expected) in [
+            (Unit::Day, "2100-01-04"),
+            (Unit::Week, "2100-01-04"),
+            (Unit::Hour, "00"),
+            (Unit::Weekday, "1"),
+        ] {
+            assert_eq!(part(text, unit, &calendar).as_deref(), Some(expected));
+        }
+        assert_eq!(
+            part("9999-12-31T23:59-01", Unit::Hour, &calendar).as_deref(),
+            Some("23")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn 되풀이할_해와_목록을_검사한다() {
+        for (year, offsets, valid) in [
+            (-1, vec![(0, 0)], false),
+            (0, vec![(-2_000_000_000, 0)], true),
+            (2073, vec![(0, 0)], false),
+            (2100, vec![(0, 0)], false),
+            (9972, vec![(0, 0)], true),
+            (9973, vec![(0, 0)], false),
+            (2000, vec![], false),
+            (2000, vec![(days(2028, 1, 1) * DAY, 0)], false),
+        ] {
+            let calendar = Calendar {
+                repeat_from: Some(year),
+                offsets,
+                ..Calendar::default()
+            };
+            assert_eq!(calendar.is_valid(), valid, "{year}");
+        }
+    }
 
     fn part(text: &str, unit: Unit, calendar: &Calendar) -> Option<String> {
         calendar.part(text, unit).map(|(name, _)| name)

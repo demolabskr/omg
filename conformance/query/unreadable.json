@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "description": "날짜와 숫자로 읽지 못한 값을 빈 값과 구별한다.",
+  "data": {
+    "columns": [{"key":"d","type":"date"}, {"key":"n","type":"number"}, {"key":"t","type":"text"}],
+    "rows": [
+      {"id":"0","d":"미정","n":"12","t":"가"},
+      {"id":"1","d":"2026-13-45","n":true,"t":"가"},
+      {"id":"2","d":12,"n":["가"],"t":"가"},
+      {"id":"3","d":false,"n":"abc","t":"가"},
+      {"id":"4","d":["가"],"n":false,"t":"가"},
+      {"id":"5","d":null,"n":null,"t":"가"},
+      {"id":"6","d":"","n":"","t":"가"},
+      {"id":"7","d":[],"n":[],"t":"가"},
+      {"id":"8","d":[""],"n":[""],"t":"가"},
+      {"id":"9","d":"2026-07-01T99:99Z","n":0,"t":"가"},
+      {"id":"10","d":"2026-07-01","n":12,"t":"가"},
+      {"id":"11","d":"2026-07-011","n":-1,"t":"가"}
+    ]
+  },
+  "cases": [
+    {
+      "name": "d 열에서 읽지 못한 값만 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"d","op":"unreadable"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4","11"]}
+    },
+    {
+      "name": "d 열에서 빈 값과 읽지 못한 값을 함께 고른다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"d","op":"empty"},{"key":"d","op":"unreadable"}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4","5","6","7","8","11"]}
+    },
+    {
+      "name": "n 열에서 읽지 못한 값만 고른다.",
+      "input": {"search":"","filters":{},"condition":{"key":"n","op":"unreadable"},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4"]}
+    },
+    {
+      "name": "n 열에서 빈 값과 읽지 못한 값을 함께 고른다.",
+      "input": {"search":"","filters":{},"condition":{"any":[{"key":"n","op":"empty"},{"key":"n","op":"unreadable"}]},"sort":[]},
+      "action": "query",
+      "expect": {"result":["0","1","2","3","4","5","6","7","8"]}
+    },
+    {
+      "name": "value 속성을 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"n","op":"unreadable","value":0},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.value"}}
+    },
+    {
+      "name": "to 속성을 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"n","op":"unreadable","to":1},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.to"}}
+    },
+    {
+      "name": "values 속성을 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"n","op":"unreadable","values":["가"]},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.values"}}
+    },
+    {
+      "name": "includeChildren 속성을 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"n","op":"unreadable","includeChildren":true},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.includeChildren"}}
+    },
+    {
+      "name": "글자 열에서는 연산자를 거절한다.",
+      "input": {"search":"","filters":{},"condition":{"key":"t","op":"unreadable"},"sort":[]},
+      "action": "query",
+      "expect": {"error":{"code":"QUERY_INVALID","path":"condition.op"}}
+    }
+  ]
+}

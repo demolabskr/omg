@@ -777,6 +777,7 @@ fn 조건의_연산자는_문자열로만_읽는다() {
         "in",
         "empty",
         "notEmpty",
+        "unreadable",
     ] {
         let text = format!(r#"{{"key":"a","op":"{name}"}}"#);
         let condition = serde_json::from_str::<Condition>(&text).unwrap();
@@ -1028,4 +1029,25 @@ fn 서식과_구간은_값이_딸린_때만_객체로_읽는다() {
         assert!(serde_json::from_value::<FormatTest>(test).is_err());
     }
     assert!(serde_json::from_value::<Steps>(json!({"every":{"size":10}})).is_ok());
+}
+
+#[test]
+fn 조회는_시작_분의_순서와_시차_범위를_검사한다() {
+    for offsets in [vec![(1, 0), (0, 60)], vec![(0, 1441)], vec![(0, -1441)]] {
+        let calendar = Calendar {
+            offsets,
+            ..Calendar::default()
+        };
+        let query = Query {
+            search: "",
+            filters: &BTreeMap::new(),
+            condition: None,
+            sort: &[],
+            calendar: Some(&calendar),
+        };
+        assert_eq!(
+            run(&table(json!([])), &[], &query).unwrap_err().path,
+            "calendar"
+        );
+    }
 }
